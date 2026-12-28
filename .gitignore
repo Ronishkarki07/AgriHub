@@ -25,3 +25,6 @@
 .env
 .env.*
 !.env.example
+/AgriHub/data/
+/portals/admin/node_modules/
+/portals/admin/dist/

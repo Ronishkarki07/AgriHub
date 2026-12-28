@@ -5,7 +5,9 @@ import lombok.RequiredArgsConstructor;
 import org.bic.agrihub.Models.FarmerProfileRequest;
 import org.bic.agrihub.Models.FarmerRegistrationRequest;
 import org.bic.agrihub.Models.FarmerResponse;
+import org.bic.agrihub.Models.VerificationRequest;
 import org.bic.agrihub.Service.FarmerService;
+import org.bic.agrihub.Service.SubmissionService;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -15,6 +17,7 @@ import java.security.Principal;
 @RequiredArgsConstructor
 public class FarmerController {
     private final FarmerService farmerService;
+    private final SubmissionService submissionService;
 
     @PostMapping("/register")
     public void register(@Valid @RequestBody FarmerRegistrationRequest request) {
@@ -29,5 +32,10 @@ public class FarmerController {
     @PutMapping("/me")
     public FarmerResponse updateProfile(Principal user, @Valid @RequestBody FarmerProfileRequest request) {
         return farmerService.updateProfile(user.getName(), request);
+    }
+
+    @PostMapping("/verification")
+    public FarmerResponse submit(Principal user, @Valid @ModelAttribute VerificationRequest request) {
+        return submissionService.submit(user.getName(), request);
     }
 }

@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "com.example.mobileapp"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = providers.gradleProperty("agrihubNdkVersion").orNull ?: flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

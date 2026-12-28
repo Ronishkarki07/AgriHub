@@ -20,7 +20,7 @@ import {
 
 const sections = [
   { id: '', label: 'Dashboard', icon: LayoutDashboard },
-  { id: '', label: 'Users', icon: Users },
+  { id: 'users', label: 'Users', icon: Users },
   { id: 'verification', label: 'Farmer Verification', icon: ShieldCheck },
   { id: '', label: 'Products', icon: Boxes },
   { id: '', label: 'Orders', icon: ShoppingBag },

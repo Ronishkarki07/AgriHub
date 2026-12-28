@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react';
 import { Header, Sidebar } from './components/Layout';
 import { statuses, type FarmerRequest, type Status } from './models/FarmerRequest';
+import type { AdminUser } from './models/AdminUser';
 import type { VerificationService } from './services/VerificationService';
 import { VerificationPage } from './pages/VerificationPage';
 import { ReviewPage } from './pages/ReviewPage';
+import { UsersPage, UserDetails } from './pages/UsersPage';
 
 export function AdminApp({ service }: { service: VerificationService }) {
   const [route, setRoute] = useState(location.hash);
   const [section, id = ''] = route.slice(1).split('/');
   const page = section || 'verification';
   const [requests, setRequests] = useState<FarmerRequest[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Status>('Pending');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
+  const showUsers = ['user', 'users'].includes(page);
   const refresh = () => setRevision((value) => value + 1);
 
   useEffect(() => {
@@ -40,8 +44,10 @@ export function AdminApp({ service }: { service: VerificationService }) {
       setError('');
       try {
         const rows = await service.getRequests();
+        const members = showUsers ? await service.getUsers() : [];
         if (!active) return;
         setRequests(rows);
+        setUsers(members.sort((a, b) => (b.registeredAt || '').localeCompare(a.registeredAt || '')));
       } catch {
         if (active) setError('Unable to load the admin panel. Retry or sign in again.');
       } finally {
@@ -52,7 +58,7 @@ export function AdminApp({ service }: { service: VerificationService }) {
     return () => {
       active = false;
     };
-  }, [service, revision]);
+  }, [service, showUsers, revision]);
 
   async function logout() {
     try {
@@ -86,6 +92,12 @@ export function AdminApp({ service }: { service: VerificationService }) {
         </>
       );
     const request = requests.find((row) => row.code === id);
+    if (page === 'users')
+      return <UsersPage users={users} requests={requests} refresh={refresh} role={id} />;
+    if (page === 'user') {
+      const user = users.find((row) => row.code === id);
+      if (user) return <UserDetails user={user} request={request} />;
+    }
     if (page === 'verification' && request) {
       return (
         <ReviewPage

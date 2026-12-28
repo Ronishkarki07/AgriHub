@@ -1,9 +1,3 @@
-# Onboarding Images
+# Onboarding image
 
-Place your onboarding images here with the following names:
-- `onboarding1.png` - Farmers exchanging produce illustration
-- `onboarding2.png` - Community support illustration  
-- `onboarding3.png` - Delivery illustration
-
-Recommended dimensions: 1080x1080px or similar square/portrait aspect ratio
-Format: PNG or JPEG
+The local build uses `harvest.png`, a generated cutout of apples, cauliflower and tomatoes. The original onboarding image layers were unavailable during implementation. The Figma icons live in `../icons/` and the bundled fonts and their licences live in `../fonts/`.

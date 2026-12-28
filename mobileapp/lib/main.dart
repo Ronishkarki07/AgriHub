@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'screens/splash_screen.dart';
+import 'constants/colors.dart';
+import 'screens/onboarding/splash_screen.dart';
 
-void main() {
-  runApp(const AgriHubApp());
-}
+void main() => runApp(const AgriHubApp());
 
 class AgriHubApp extends StatelessWidget {
   const AgriHubApp({super.key});
@@ -14,12 +13,15 @@ class AgriHubApp extends StatelessWidget {
       title: 'AgriHub Nepal',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
+        scaffoldBackgroundColor: AppColors.farmerBackground,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2D7A4F),
-          primary: const Color(0xFF2D7A4F),
+          seedColor: AppColors.farmerGreen,
+          primary: AppColors.farmerGreen,
+          surface: AppColors.farmerBackground,
+          onSurface: AppColors.textPrimary,
         ),
         useMaterial3: true,
-        fontFamily: 'Inter',
+        fontFamily: 'Lato',
       ),
       home: const SplashScreen(),
     );

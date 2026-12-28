@@ -1,22 +1,37 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:mobileapp/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('App starts with splash screen', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('Onboarding opens both roles and signup', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 884);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const AgriHubApp());
+    expect(find.text('AgriHub'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
 
-    // Verify that splash screen elements are present.
-    expect(find.text('AgriHub Nepal'), findsOneWidget);
-    expect(find.text('From Farmers to Your Table'), findsOneWidget);
-    expect(find.text('Direct farm-to-home marketplace for'), findsOneWidget);
+    Future<void> tap(String name) async {
+      final target = find.text(name);
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.scrollUntilVisible(find.text('Get started'), 180);
+    await tap('Get started');
+    await tap('Continue as Consumer');
+    await tap('Continue to Login as Consumer');
+    expect(find.text('Consumer Account'), findsOneWidget);
+    await tap('Create an account');
+    expect(find.text('Farm name (optional)'), findsNothing);
+    await tap('Farmer');
+    expect(find.text('Farm name (optional)'), findsOneWidget);
+    await tap('Login');
+    expect(find.text('Farmer Account'), findsOneWidget);
   });
 }

@@ -85,6 +85,29 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource><directory>src/main/resources</directory></resource>
+            <resource>
+                <directory>../portals/admin/public</directory>
+                <targetPath>static</targetPath>
+            </resource>
+            <resource>
+                <directory>../portals/admin/dist</directory>
+                <targetPath>static</targetPath>
+            </resource>
+            <resource>
+                <directory>../portals/admin/templates</directory>
+                <targetPath>templates</targetPath>
+            </resource>
+            <resource>
+                <directory>../mobileapp/assets</directory>
+                <targetPath>static/admin-assets</targetPath>
+                <includes>
+                    <include>fonts/*</include>
+                    <include>icons/*.svg</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

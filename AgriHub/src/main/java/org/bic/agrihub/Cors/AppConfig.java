@@ -1,6 +1,7 @@
 package org.bic.agrihub.Cors;
 
 import org.bic.agrihub.Repository.FarmerRepository;
+import org.bic.agrihub.Service.AdminService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,6 +12,7 @@ import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -23,6 +25,19 @@ public class AppConfig {
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    UserDetailsService adminUsers(AdminService admins) {
+        return email -> {
+            var admin = admins.findByEmail(email)
+                    .orElseThrow(() -> new UsernameNotFoundException("Admin not found"));
+            return User.withUsername(admin.getEmail())
+                    .password(admin.getPasswordHash())
+                    .disabled(!admin.isActive())
+                    .roles("ADMIN")
+                    .build();
+        };
     }
 
     @Bean
@@ -52,6 +67,24 @@ public class AppConfig {
                 .requestMatchers(HttpMethod.GET, "/api/farmer/me").hasAnyRole("FARMER", "CONSUMER")
                 .anyRequest().hasRole("FARMER"));
         http.httpBasic(withDefaults());
+        return http.build();
+    }
+
+    @Bean
+    @ConditionalOnWebApplication
+    SecurityFilterChain adminSecurity(HttpSecurity http) throws Exception {
+        http.cors(withDefaults());
+        http.authorizeHttpRequests(auth -> auth
+                .requestMatchers("/error").permitAll()
+                .requestMatchers(HttpMethod.GET, "/admin-assets/**").permitAll()
+                .anyRequest().hasRole("ADMIN"));
+        http.httpBasic(withDefaults());
+        http.formLogin(login -> login
+                .loginPage("/login")
+                .failureUrl("/login?error")
+                .defaultSuccessUrl("/admin.html", true)
+                .permitAll());
+        http.logout(logout -> logout.logoutSuccessUrl("/login?logout").permitAll());
         return http.build();
     }
 }

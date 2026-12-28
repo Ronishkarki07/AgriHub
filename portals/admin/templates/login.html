@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin Login | AgriHub</title>
+    <link rel="icon" href="/admin-assets/icons/verification.svg" />
+    <link rel="stylesheet" href="/admin-assets/base.css" />
+    <link rel="stylesheet" href="/admin-assets/login.css" />
+    <script src="/admin-assets/login.js" defer></script>
+  </head>
+  <body class="login">
+    <main class="card sign-in">
+      <header>
+        <div class="mark"><img src="/admin-assets/icons/logo20.svg" width="28" height="28" alt="" /></div>
+        <div>
+          <h1>AgriHub Admin Panel</h1>
+          <p>Sign in to manage the AgriHub platform.</p>
+        </div>
+        <strong class="badge">Authorized personnel only</strong>
+      </header>
+      <p id="error" role="alert" hidden>Check your admin email and password and try again.</p>
+      <form action="/login" method="post">
+        <input type="hidden" name="_csrf" value="{{csrf}}" />
+        <label>Admin Email
+          <span class="input">
+            <img src="/admin-assets/icons/user.svg" alt="" />
+            <input type="email" name="username" autocomplete="username" placeholder="Enter your admin email" maxlength="200" required />
+          </span>
+        </label>
+        <div>
+          <label for="password">Password</label>
+          <div class="input">
+            <img src="/admin-assets/icons/lock.svg" alt="" />
+            <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required />
+            <button type="button" id="toggle" aria-label="Show password" aria-pressed="false">
+              <img src="/admin-assets/icons/eye.svg" alt="" />
+            </button>
+          </div>
+        </div>
+        <div class="options">
+          <label><input type="checkbox" id="remember" /> Remember email</label>
+          <button type="button" id="help" aria-controls="hint" aria-expanded="false">Forgot password?</button>
+        </div>
+        <p id="hint" hidden>Ask the project administrator to reset the admin password on the server.</p>
+        <button class="primary" type="submit">Login to Admin Panel</button>
+      </form>
+    </main>
+  </body>
+</html>

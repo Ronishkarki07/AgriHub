@@ -5,6 +5,7 @@ import type { AdminUser } from './models/AdminUser';
 import type { VerificationService } from './services/VerificationService';
 import { VerificationPage } from './pages/VerificationPage';
 import { ReviewPage } from './pages/ReviewPage';
+import { DashboardPage, NotificationsPage } from './pages/DashboardPage';
 import { UsersPage, UserDetails } from './pages/UsersPage';
 
 export function AdminApp({ service }: { service: VerificationService }) {
@@ -18,7 +19,7 @@ export function AdminApp({ service }: { service: VerificationService }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
-  const showUsers = ['user', 'users'].includes(page);
+  const showUsers = ['dashboard', 'user', 'users'].includes(page);
   const refresh = () => setRevision((value) => value + 1);
 
   useEffect(() => {
@@ -92,6 +93,9 @@ export function AdminApp({ service }: { service: VerificationService }) {
         </>
       );
     const request = requests.find((row) => row.code === id);
+    if (page === 'dashboard')
+      return <DashboardPage users={users} requests={requests} refresh={refresh} />;
+    if (page === 'notifications') return <NotificationsPage requests={requests} refresh={refresh} />;
     if (page === 'users')
       return <UsersPage users={users} requests={requests} refresh={refresh} role={id} />;
     if (page === 'user') {

@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 
 const sections = [
-  { id: '', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'verification', label: 'Farmer Verification', icon: ShieldCheck },
   { id: '', label: 'Products', icon: Boxes },
@@ -28,14 +28,14 @@ const sections = [
   { id: '', label: 'Commission', icon: ChartNoAxesCombined },
   { id: '', label: 'Reported Products', icon: Flag },
   { id: '', label: 'Complaints', icon: MessageSquareWarning },
-  { id: '', label: 'Notifications', icon: Bell },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
 ];
 
 export function Sidebar({ active, logout }: { active: string; logout: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <aside className={open ? 'open' : ''}>
-      <a className="brand" href="#verification" onClick={() => setOpen(false)}>
+      <a className="brand" href="#dashboard" onClick={() => setOpen(false)}>
         <span className="mark">
           <img src="/admin-assets/icons/logo16.svg" alt="" />
         </span>

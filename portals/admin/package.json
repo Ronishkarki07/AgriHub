@@ -1,0 +1,19 @@
+{
+  "name": "agrihub-admin",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc",
+    "build": "npm run typecheck && esbuild src/main.tsx --bundle --minify --outfile=dist/admin.bundle.js"
+  },
+  "dependencies": {
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

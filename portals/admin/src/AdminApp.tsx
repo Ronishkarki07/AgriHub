@@ -1,0 +1,125 @@
+import { useEffect, useState } from 'react';
+import { Header, Sidebar } from './components/Layout';
+import { statuses, type FarmerRequest, type Status } from './models/FarmerRequest';
+import type { VerificationService } from './services/VerificationService';
+import { VerificationPage } from './pages/VerificationPage';
+import { ReviewPage } from './pages/ReviewPage';
+
+export function AdminApp({ service }: { service: VerificationService }) {
+  const [route, setRoute] = useState(location.hash);
+  const [section, id = ''] = route.slice(1).split('/');
+  const page = section || 'verification';
+  const [requests, setRequests] = useState<FarmerRequest[]>([]);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Status>('Pending');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [revision, setRevision] = useState(0);
+  const refresh = () => setRevision((value) => value + 1);
+
+  useEffect(() => {
+    function navigate() {
+      setRoute(location.hash);
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, []);
+
+  useEffect(() => {
+    if (page === 'verification' && id === 'Pending') {
+      setFilter('Pending');
+      setQuery('');
+    }
+  }, [page, id]);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      setLoading(true);
+      setError('');
+      try {
+        const rows = await service.getRequests();
+        if (!active) return;
+        setRequests(rows);
+      } catch {
+        if (active) setError('Unable to load the admin panel. Retry or sign in again.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [service, revision]);
+
+  async function logout() {
+    try {
+      await service.logout();
+    } catch {
+      setError('Logout failed. Check your connection and try again.');
+    }
+  }
+
+  function onDecision(result: Status) {
+    setQuery('');
+    setFilter(result);
+    location.hash = 'verification';
+    refresh();
+  }
+
+  function renderPage() {
+    if (loading || error)
+      return (
+        <>
+          <Header title="AgriHub Admin Panel" />
+          <main>
+            {error ? (
+              <div role="alert">
+                {error} <button onClick={refresh}>Retry</button> · <a href="/login">Sign in</a>
+              </div>
+            ) : (
+              <p role="status">Loading…</p>
+            )}
+          </main>
+        </>
+      );
+    const request = requests.find((row) => row.code === id);
+    if (page === 'verification' && request) {
+      return (
+        <ReviewPage
+          key={request.submission}
+          farmer={request}
+          actions={service}
+          onDecision={onDecision}
+        />
+      );
+    }
+    if (id && !statuses.some((s) => s === id)) {
+      return (
+        <>
+          <Header title="Record unavailable" back="#verification" />
+          <main>Return to the list and refresh.</main>
+        </>
+      );
+    }
+    return (
+      <VerificationPage
+        requests={requests}
+        query={query}
+        setQuery={setQuery}
+        filter={filter}
+        setFilter={setFilter}
+        refresh={refresh}
+      />
+    );
+  }
+
+  return (
+    <>
+      <Sidebar active={page === 'user' ? 'users' : page} logout={logout} />
+      <div className="workspace">{renderPage()}</div>
+    </>
+  );
+}

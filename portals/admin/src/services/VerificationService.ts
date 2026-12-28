@@ -1,0 +1,13 @@
+import type { AdminUser } from '../models/AdminUser';
+import type { Decision, FarmerRequest } from '../models/FarmerRequest';
+
+export interface ReviewActions {
+  documentUrl(submission: string, kind: 'kisan' | 'citizenship'): string;
+  submitDecision(farmer: FarmerRequest, status: Decision, reason: string): Promise<void>;
+}
+
+export interface VerificationService extends ReviewActions {
+  getUsers(): Promise<AdminUser[]>;
+  logout(): Promise<void>;
+  getRequests(): Promise<FarmerRequest[]>;
+}

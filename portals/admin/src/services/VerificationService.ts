@@ -1,8 +1,8 @@
 import type { AdminUser } from '../models/AdminUser';
-import type { Decision, FarmerRequest } from '../models/FarmerRequest';
+import type { Decision, DocumentKind, FarmerRequest } from '../models/FarmerRequest';
 
 export interface ReviewActions {
-  documentUrl(submission: string, kind: 'kisan' | 'citizenship'): string;
+  documentUrl(submission: string, kind: DocumentKind): string;
   submitDecision(farmer: FarmerRequest, status: Decision, reason: string): Promise<void>;
 }
 

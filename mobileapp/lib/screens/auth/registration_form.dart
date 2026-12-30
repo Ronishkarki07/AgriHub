@@ -219,7 +219,7 @@ class _RegistrationFormState extends State<RegistrationForm> {
                     onSubmitted: (_) => register(),
                   ),
                   Text(
-                    'You can submit your Kisan Card and citizenship document from your profile after registration.',
+                    'After registration, upload your Kisan Card and both sides of your citizenship certificate from your profile.',
                     style: body(size: 12, color: muted),
                   ),
                 ],

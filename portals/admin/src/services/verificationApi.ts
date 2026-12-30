@@ -1,5 +1,5 @@
 import type { AdminUser } from '../models/AdminUser';
-import type { Decision, FarmerRequest } from '../models/FarmerRequest';
+import type { Decision, DocumentKind, FarmerRequest } from '../models/FarmerRequest';
 
 const baseUrl = '/api/admin';
 
@@ -38,7 +38,7 @@ export async function getRequests(): Promise<FarmerRequest[]> {
   return response.json();
 }
 
-export function documentUrl(submission: string, kind: 'kisan' | 'citizenship') {
+export function documentUrl(submission: string, kind: DocumentKind) {
   return baseUrl + '/documents/' + submission + '/' + kind;
 }
 

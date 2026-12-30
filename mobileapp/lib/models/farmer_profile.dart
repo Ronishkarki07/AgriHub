@@ -11,6 +11,7 @@ class FarmerProfile {
   final String status;
   final String? card;
   final String? submittedAt;
+  final int documentCount;
   final String? reason;
 
   FarmerProfile.fromJson(Map<String, dynamic> json)
@@ -26,6 +27,8 @@ class FarmerProfile {
       status = json['status'],
       card = json['card'],
       submittedAt = json['submittedAt'],
+      documentCount =
+          json['documentCount'] ?? (json['submittedAt'] == null ? 0 : 2),
       reason = json['reason'];
 
   bool get canEdit => status == 'Unsubmitted' || status == 'Rejected';

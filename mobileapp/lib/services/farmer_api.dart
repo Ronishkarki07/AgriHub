@@ -69,12 +69,14 @@ class FarmerApi implements FarmerSession {
   Future<FarmerProfile> submitDocuments({
     required String card,
     required DocumentImage kisan,
-    required DocumentImage citizenship,
+    required DocumentImage citizenshipFront,
+    required DocumentImage citizenshipBack,
   }) async {
     final request = http.MultipartRequest('POST', endpoint('verification'));
     request.fields['card'] = card;
     request.files.add(_imagePart('kisan', kisan));
-    request.files.add(_imagePart('citizenship', citizenship));
+    request.files.add(_imagePart('citizenshipFront', citizenshipFront));
+    request.files.add(_imagePart('citizenshipBack', citizenshipBack));
     return FarmerProfile.fromJson(await _send(request));
   }
 
@@ -102,7 +104,7 @@ class FarmerApi implements FarmerSession {
       case 400:
         if (registration) throw 'Check your name, email, age and password.';
         if (request is http.MultipartRequest) {
-          throw 'Check your card ID and select two different JPG or PNG images under 20 MP.';
+          throw 'Check the card ID and choose three different JPG or PNG images up to 20 MP each.';
         }
         throw 'Check your profile details.';
       case 401:

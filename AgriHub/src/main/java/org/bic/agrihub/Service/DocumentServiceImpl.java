@@ -17,6 +17,9 @@ public class DocumentServiceImpl implements DocumentService {
 
     @Override
     public byte[] readImage(MultipartFile file) {
+        if (file == null || file.isEmpty() || file.getSize() > 5 * 1024 * 1024) {
+            throw new RestException(HttpStatus.BAD_REQUEST, "Choose a non-empty image up to 5 MB");
+        }
         try {
             byte[] bytes = file.getBytes();
             try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {

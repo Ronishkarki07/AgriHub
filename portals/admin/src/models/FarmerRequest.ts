@@ -1,6 +1,7 @@
 export const statuses = ['Pending', 'Approved', 'Rejected'] as const;
 export type Status = (typeof statuses)[number];
 export type Decision = 'Approved' | 'Rejected';
+export type DocumentKind = 'kisan' | 'citizenshipFront' | 'citizenshipBack';
 
 export interface FarmerRequest {
   code: string;
@@ -11,6 +12,7 @@ export interface FarmerRequest {
   farm: string | null;
   card: string;
   submission: string;
+  documentCount: number;
   submittedAt: string;
   status: Status;
   reason: string | null;

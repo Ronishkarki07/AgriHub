@@ -2,6 +2,7 @@ package org.bic.agrihub;
 
 import org.bic.agrihub.Entity.Farmer;
 import org.bic.agrihub.Repository.FarmerRepository;
+import org.bic.agrihub.Repository.EvidenceRepository;
 import org.bic.agrihub.Service.AdminService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,8 @@ class VerificationTests {
     private AdminService adminService;
     @Autowired
     private FarmerRepository farmers;
+    @Autowired
+    private EvidenceRepository evidence;
     private MockMvc mvc;
 
     @BeforeEach
@@ -62,6 +65,54 @@ class VerificationTests {
 
     @Test
     @Transactional
+    void missingDuplicateOrInvalidSidesCannotReplaceAnApprovedSubmission() throws Exception {
+        adminService.createFirstAdmin(ADMIN_EMAIL, ADMIN_TEST_PASSWORD);
+        createProfile();
+        submitDocuments(200);
+        Farmer owner = farmers.findByEmail(EMAIL).orElseThrow();
+        UUID original = owner.getSubmission();
+        review("/api/admin/requests/" + owner.getCode(), original, "Approved", "", 200);
+        var front = photo("citizenshipFront", 255);
+        var back = photo("citizenshipBack", 128);
+        for (var files : new MockMultipartFile[][]{
+                {front}, {back},
+                {front, photo("citizenshipBack", 255)},
+                {front, photo("citizenshipBack", 0)},
+                {photo("citizenshipFront", 0), back},
+                {front, new MockMultipartFile("citizenshipBack", new byte[]{1, 2, 3})}}) {
+            var request = multipart("/api/farmer/verification")
+                    .file(photo("kisan", 0)).param("card", "K-1")
+                    .with(farmer).header("X-AgriHub-Client", "flutter");
+            for (var file : files) request.file(file);
+            mvc.perform(request).andExpect(status().isBadRequest());
+        }
+        mvc.perform(get("/api/farmer/me").with(farmer))
+                .andExpect(jsonPath("$.status").value("Approved"))
+                .andExpect(jsonPath("$.submission").value(original.toString()));
+    }
+
+    @Test
+    @Transactional
+    void legacySubmissionCanBeViewedAndReturnedButCannotBeApproved() throws Exception {
+        adminService.createFirstAdmin(ADMIN_EMAIL, ADMIN_TEST_PASSWORD);
+        createProfile();
+        submitDocuments(200);
+        Farmer owner = farmers.findByEmail(EMAIL).orElseThrow();
+        var old = evidence.findById(owner.getSubmission()).orElseThrow();
+        old.setCitizenshipBack(null);
+        owner.setDocumentCount(null);
+        evidence.saveAndFlush(old);
+        String url = "/api/admin/documents/" + old.getId();
+        mvc.perform(get(url + "/citizenship").with(admin)).andExpect(status().isOk());
+        mvc.perform(get(url + "/citizenshipBack").with(admin)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/farmer/me").with(farmer)).andExpect(jsonPath("$.documentCount").value(2));
+        String request = "/api/admin/requests/" + owner.getCode();
+        review(request, old.getId(), "Approved", "", 409);
+        review(request, old.getId(), "Rejected", "Upload both sides", 200);
+    }
+
+    @Test
+    @Transactional
     void farmerCanCorrectRejectedDocumentsAndReceiveApproval() throws Exception {
         adminService.createFirstAdmin(ADMIN_EMAIL, ADMIN_TEST_PASSWORD);
         createProfile();
@@ -77,7 +128,14 @@ class VerificationTests {
                 .andExpect(status().isOk())
                 .andExpect(content().bytes(photo("kisan", 0).getBytes()));
         mvc.perform(get("/api/admin/requests").with(admin))
+                .andExpect(jsonPath("$[0].documentCount").value(3))
                 .andExpect(jsonPath("$[0].status").value("Pending"));
+        String base = "/api/admin/documents/" + firstSubmission + "/";
+        for (String side : new String[]{"citizenshipFront", "citizenshipBack"}) {
+            mvc.perform(get(base + side).with(farmer)).andExpect(status().isUnauthorized());
+            mvc.perform(get(base + side).with(admin)).andExpect(status().isOk())
+                    .andExpect(content().bytes(photo(side, side.equals("citizenshipFront") ? 255 : 128).getBytes()));
+        }
 
         review(requestUrl, firstSubmission, "Rejected", " ", 400);
         review(requestUrl, firstSubmission, "Rejected", "Retake photo", 200);
@@ -121,7 +179,8 @@ class VerificationTests {
     private void submitDocuments(int expectedStatus) throws Exception {
         mvc.perform(multipart("/api/farmer/verification")
                         .file(photo("kisan", 0))
-                        .file(photo("citizenship", 255))
+                        .file(photo("citizenshipFront", 255))
+                        .file(photo("citizenshipBack", 128))
                         .param("card", "K-1")
                         .with(farmer)
                         .header("X-AgriHub-Client", "flutter"))

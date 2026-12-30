@@ -18,7 +18,7 @@ class VerificationStatus extends StatelessWidget {
       'Pending' =>
         'Your documents are under review. Refresh to check the decision.',
       'Rejected' => profile.reason ?? 'Please correct your documents.',
-      _ => 'Submit your Kisan Card and citizenship images for admin review.',
+      _ => 'Submit your Kisan Card and both sides of your citizenship certificate for review.',
     };
     final color = switch (status) {
       'Approved' => const Color(0xffdaffd7),

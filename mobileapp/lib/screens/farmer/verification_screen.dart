@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:mobileapp/models/document_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobileapp/models/farmer_profile.dart';
@@ -31,7 +32,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
   late FarmerProfile profile = widget.profile;
   late final card = TextEditingController(text: profile.card);
   DocumentImage? kisan;
-  DocumentImage? citizenship;
+  DocumentImage? citizenshipFront;
+  DocumentImage? citizenshipBack;
   bool busy = false;
   bool replacing = false;
 
@@ -58,7 +60,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
     profile = updated;
     card.text = profile.card ?? '';
     kisan = null;
-    citizenship = null;
+    citizenshipFront = null;
+    citizenshipBack = null;
     widget.onChanged(updated);
   }
 
@@ -70,13 +73,22 @@ class _VerificationScreenState extends State<VerificationScreen> {
   }
 
   Future<void> submit() async {
-    if (kisan == null || citizenship == null || card.text.trim().isEmpty) {
-      throw 'Enter your card ID and select both documents.';
+    if (card.text.trim().isEmpty || card.text.trim().length > 80) {
+      throw 'Enter your Kisan Card ID (up to 80 characters).';
+    }
+    if (kisan == null || citizenshipFront == null || citizenshipBack == null) {
+      throw 'Choose your Kisan Card and both sides of your citizenship certificate.';
+    }
+    if (listEquals(citizenshipFront!.bytes, citizenshipBack!.bytes) ||
+        listEquals(kisan!.bytes, citizenshipFront!.bytes) ||
+        listEquals(kisan!.bytes, citizenshipBack!.bytes)) {
+      throw 'Choose a different photo for each upload.';
     }
     final result = await widget.service.submitDocuments(
       card: card.text.trim(),
       kisan: kisan!,
-      citizenship: citizenship!,
+      citizenshipFront: citizenshipFront!,
+      citizenshipBack: citizenshipBack!,
     );
     replacing = false;
     update(result);
@@ -135,7 +147,9 @@ class _VerificationScreenState extends State<VerificationScreen> {
               spacing: 8,
               children: [
                 Text(
-                  'Kisan Card & Citizenship',
+                  profile.documentCount == 3
+                      ? 'Kisan Card & Citizenship (front and back)'
+                      : 'Kisan Card & Citizenship (one side)',
                   style: body(size: 12, bold: true),
                 ),
                 Text(
@@ -152,7 +166,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              '2 files',
+              '${profile.documentCount} files',
               style: body(size: 11, color: green, bold: true),
             ),
           ),
@@ -219,16 +233,22 @@ class _VerificationScreenState extends State<VerificationScreen> {
             field('Kisan Card ID', card, hint: 'e.g., KISAN-KAV-04821'),
             const SizedBox(height: 12),
             Text(
-              'Choose two different JPG or PNG images, up to 5 MB each.',
+              'Choose three different JPG or PNG images, up to 5 MB each.',
               style: body(size: 12, color: muted),
             ),
             const SizedBox(height: 12),
             uploadButton('Kisan Card', kisan, (file) => kisan = file),
             const SizedBox(height: 12),
             uploadButton(
-              'Citizenship',
-              citizenship,
-              (file) => citizenship = file,
+              'Citizenship front',
+              citizenshipFront,
+              (file) => citizenshipFront = file,
+            ),
+            const SizedBox(height: 12),
+            uploadButton(
+              'Citizenship back',
+              citizenshipBack,
+              (file) => citizenshipBack = file,
             ),
             const SizedBox(height: 16),
             action(

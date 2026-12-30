@@ -64,8 +64,8 @@ Android emulators use 10.0.2.2 and iOS simulators use 127.0.0.1 on port 8080. Ov
 ## Meeting walkthrough
 
 1. Tap **Get started**, choose **Farmer**, continue to login and select **Create an account**. Enter a full name, email address, age in whole years and a matching password and confirmation. Use 8–16 characters with at least one uppercase letter, one digit and one symbol. Farm name is optional. You can add a farm location under **Edit Profile**. Existing accounts keep their current passwords. **Remember me** saves only the email address on this device.
-2. Open Farmer Verification, enter a fictional Kisan Card ID and choose two distinct sample JPEG or PNG files, each up to 5 MB and 20 megapixels. Submit and check Pending.
-3. Open [Admin Panel](http://localhost:8080/login) and sign in with the admin email and password you entered during setup. On the Pending tab, refresh the list, find the farmer and choose **Review Documents**. Open both previews. Reject with a clear reason.
+2. Open Farmer Verification, enter a fictional Kisan Card ID and choose three different sample JPEG or PNG files (Kisan Card, citizenship front and citizenship back), each up to 5 MB and 20 megapixels. Submit and check Pending.
+3. Open [Admin Panel](http://localhost:8080/login) and sign in with the admin email and password you entered during setup. On the Pending tab, refresh the list, find the farmer and choose **Review Documents**. Open all three previews. Reject with a clear reason.
 4. Refresh the verification screen in Flutter. Check the reason, change details if needed, and submit corrected images. Refresh the panel and approve. Refresh the app to see Verified Farmer.
 5. Pending and approved profiles are locked against direct editing. Replacing approved documents returns the farmer to Pending. Only the latest submission is retained. Approval records a manual review and does not query a government registry.
 
@@ -83,4 +83,4 @@ The login page uses Spring Security. The React app opens the verification queue 
 
 With Spring Boot running, open a terminal in mobileapp and run `flutter run -d web-server --web-port=8095 --no-pub` after installing dependencies. Open [the farmer app](http://localhost:8095) and [the admin panel](http://localhost:8080/admin.html). The development server forwards farmer API requests to Spring Boot.
 
-Use two different fictional images for the Kisan Card and citizenship fields. Submit them for review, then refresh the pending queue in the admin panel. Reject with a reason to try resubmission, or approve and refresh the farmer screen. If a demo profile is already approved, uploading both images again restarts review.
+Use three different fictional images for the Kisan Card and the front and back of the citizenship certificate. Submit them for review, then refresh the pending queue in the admin panel. Reject with a reason to try resubmission, or approve and refresh the farmer screen. If a demo profile is already approved, uploading all three images again restarts review.

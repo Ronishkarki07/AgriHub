@@ -17,16 +17,19 @@ public record FarmerResponse(
         String district,
         String farm,
         UUID submission,
+        int documentCount,
         String card,
         Instant submittedAt,
         VerificationStatus status,
         String reason
 ) {
     public static FarmerResponse from(Farmer farmer) {
+        int count = farmer.getSubmission() == null ? 0 : 2;
+        if (farmer.getDocumentCount() != null) count = farmer.getDocumentCount();
         return new FarmerResponse(
                 farmer.getCode(), farmer.getEmail(), farmer.getDisplayName(),
                 farmer.getAge(), farmer.getRole(), farmer.getDistrict(), farmer.getFarm(), farmer.getSubmission(),
-                farmer.getCard(), farmer.getSubmittedAt(), farmer.getStatus(), farmer.getReason()
+                count, farmer.getCard(), farmer.getSubmittedAt(), farmer.getStatus(), farmer.getReason()
         );
     }
 }

@@ -7,6 +7,7 @@ abstract interface class VerificationService {
   Future<FarmerProfile> submitDocuments({
     required String card,
     required DocumentImage kisan,
-    required DocumentImage citizenship,
+    required DocumentImage citizenshipFront,
+    required DocumentImage citizenshipBack,
   });
 }

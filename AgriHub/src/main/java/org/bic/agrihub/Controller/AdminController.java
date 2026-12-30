@@ -38,7 +38,7 @@ public class AdminController {
         return reviewService.getRequests();
     }
 
-    @GetMapping("/documents/{id}/{kind:kisan|citizenship}")
+    @GetMapping("/documents/{id}/{kind:kisan|citizenship|citizenshipFront|citizenshipBack}")
     public ResponseEntity<byte[]> document(@PathVariable UUID id, @PathVariable String kind) {
         byte[] image = reviewService.getDocument(id, kind);
         MediaType type = image[0] == (byte) 0x89 ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG;

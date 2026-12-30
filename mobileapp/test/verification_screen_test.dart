@@ -27,11 +27,13 @@ class TestVerificationService implements VerificationService {
   Future<FarmerProfile> submitDocuments({
     required String card,
     required DocumentImage kisan,
-    required DocumentImage citizenship,
+    required DocumentImage citizenshipFront,
+    required DocumentImage citizenshipBack,
   }) async {
     expect(card, 'K-1');
     expect(kisan.name, 'kisan.png');
-    expect(citizenship.name, 'citizenship.png');
+    expect(citizenshipFront.name, 'front.png');
+    expect(citizenshipBack.name, 'back.png');
     return sampleProfile('Pending');
   }
 }
@@ -42,7 +44,9 @@ void main() {
   ) async {
     final images = [
       DocumentImage('kisan.png', Uint8List.fromList([1])),
-      DocumentImage('citizenship.png', Uint8List.fromList([2])),
+      DocumentImage('front.png', Uint8List.fromList([2])),
+      DocumentImage('duplicate.png', Uint8List.fromList([2])),
+      DocumentImage('back.png', Uint8List.fromList([3])),
     ];
     final changes = <String>[];
     await tester.pumpWidget(
@@ -57,16 +61,28 @@ void main() {
     );
     expect(find.text('Retake the photo'), findsOneWidget);
 
-    for (final label in [
-      'Kisan Card · Choose image',
-      'Citizenship · Choose image',
-      'Resubmit for review',
-    ]) {
+    Future<void> tap(String label) async {
       await tester.ensureVisible(find.text(label));
       await tester.pumpAndSettle();
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
     }
+
+    await tap('Kisan Card · Choose image');
+    await tap('Citizenship front · Choose image');
+    await tap('Resubmit for review');
+    expect(find.textContaining('both sides'), findsOneWidget);
+    expect(changes, isEmpty);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tap('Citizenship back · Choose image');
+    await tap('Resubmit for review');
+    expect(find.textContaining('different photo'), findsOneWidget);
+    expect(changes, isEmpty);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tap('Citizenship back · duplicate.png');
+    await tap('Resubmit for review');
     expect(find.text('Verification Pending'), findsOneWidget);
     expect(find.text('Resubmit for review'), findsNothing);
 

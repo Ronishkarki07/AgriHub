@@ -34,17 +34,21 @@ public class SubmissionServiceImpl implements SubmissionService {
 
         Evidence evidence = new Evidence();
         evidence.setKisan(validator.readImage(request.kisan()));
-        evidence.setCitizenship(validator.readImage(request.citizenship()));
-        if (Arrays.equals(evidence.getKisan(), evidence.getCitizenship())) {
-            throw new RestException(HttpStatus.BAD_REQUEST, "Select two different documents");
+        evidence.setCitizenshipFront(validator.readImage(request.citizenshipFront()));
+        evidence.setCitizenshipBack(validator.readImage(request.citizenshipBack()));
+        if (Arrays.equals(evidence.getKisan(), evidence.getCitizenshipFront())
+                || Arrays.equals(evidence.getKisan(), evidence.getCitizenshipBack())
+                || Arrays.equals(evidence.getCitizenshipFront(), evidence.getCitizenshipBack())) {
+            throw new RestException(HttpStatus.BAD_REQUEST, "Choose three different images");
         }
 
-        // Replace the previous pair only after both new files pass validation.
+        // Preserve the previous submission until all three files pass validation.
         if (farmer.getSubmission() != null) {
             documents.deleteById(farmer.getSubmission());
         }
         documents.save(evidence);
         farmer.setSubmission(evidence.getId());
+        farmer.setDocumentCount(3);
         farmer.setCard(request.card().strip());
         farmer.setSubmittedAt(Instant.now());
         farmer.setStatus(VerificationStatus.Pending);

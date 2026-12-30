@@ -8,5 +8,6 @@ import org.springframework.web.multipart.MultipartFile;
 public record VerificationRequest(
         @NotBlank @Size(max = 80) String card,
         @NotNull MultipartFile kisan,
-        @NotNull MultipartFile citizenship
+        @NotNull MultipartFile citizenshipFront,
+        @NotNull MultipartFile citizenshipBack
 ) {}

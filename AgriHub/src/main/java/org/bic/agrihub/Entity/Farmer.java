@@ -42,8 +42,9 @@ public class Farmer {
     private String district;
     private String farm;
 
-    // Identifies the current pair of documents, including after resubmission.
+    // Older submissions had only one citizenship image.
     private UUID submission;
+    private Integer documentCount;
     private String card;
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "varchar(255)")

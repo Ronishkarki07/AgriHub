@@ -14,6 +14,7 @@ export function ReviewPage({ farmer, actions, onDecision }: Props) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const bothSides = farmer.documentCount === 3;
 
   async function decide(status: Decision) {
     if (status === 'Rejected' && !reason.trim()) {
@@ -83,9 +84,15 @@ export function ReviewPage({ farmer, actions, onDecision }: Props) {
                 url={actions.documentUrl(farmer.submission, 'kisan')}
               />
               <DocumentPreview
-                title="Citizenship"
-                url={actions.documentUrl(farmer.submission, 'citizenship')}
+                title={bothSides ? 'Citizenship front' : 'Citizenship (single image)'}
+                url={actions.documentUrl(farmer.submission, 'citizenshipFront')}
               />
+              {bothSides && (
+                <DocumentPreview
+                  title="Citizenship back"
+                  url={actions.documentUrl(farmer.submission, 'citizenshipBack')}
+                />
+              )}
             </div>
           </section>
         </div>
@@ -93,6 +100,11 @@ export function ReviewPage({ farmer, actions, onDecision }: Props) {
           <h2>Verification Decision</h2>
           {farmer.status === 'Pending' ? (
             <>
+              <p>
+                {bothSides
+                  ? 'Check the Kisan Card and both sides of the citizenship certificate before approving.'
+                  : 'One citizenship image is missing. Reject this submission and ask the farmer to upload both sides.'}
+              </p>
               <label>
                 Rejection Reason (required if rejecting)
                 <textarea
@@ -108,7 +120,7 @@ export function ReviewPage({ farmer, actions, onDecision }: Props) {
               </label>
               {error && <p role="alert">{error}</p>}
               <div className="actions">
-                <button className="primary" disabled={busy} onClick={() => decide('Approved')}>
+                <button className="primary" disabled={busy || !bothSides} onClick={() => decide('Approved')}>
                   Approve Verification
                 </button>
                 <button className="danger" disabled={busy} onClick={() => decide('Rejected')}>

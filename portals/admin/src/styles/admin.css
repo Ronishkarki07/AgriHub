@@ -372,7 +372,7 @@ dd {
 }
 .previews {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
   margin-top: 8px;
   border: 1px dashed var(--outline);
   border-radius: 12px;

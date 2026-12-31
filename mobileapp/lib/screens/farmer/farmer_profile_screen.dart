@@ -2,24 +2,28 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobileapp/constants/colors.dart';
 import 'package:mobileapp/models/farmer_profile.dart';
 import 'package:mobileapp/services/interfaces/profile_service.dart';
+import 'package:mobileapp/services/interfaces/product_service.dart';
 import 'package:mobileapp/services/interfaces/verification_service.dart';
 import 'package:mobileapp/widgets/farmer_page.dart';
 import 'package:mobileapp/widgets/form_widgets.dart';
 import 'package:mobileapp/widgets/profile_form.dart';
 import 'package:mobileapp/widgets/brand.dart';
 import 'package:mobileapp/models/registration.dart';
+import 'products_screen.dart';
 import 'verification_screen.dart';
 
 class FarmerProfileScreen extends StatefulWidget {
   final FarmerProfile profile;
   final ProfileService profileService;
   final VerificationService verificationService;
+  final ProductService productService;
 
   const FarmerProfileScreen({
     super.key,
     required this.profile,
     required this.profileService,
     required this.verificationService,
+    required this.productService,
   });
 
   @override
@@ -64,6 +68,29 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
   }
 
   bool get farmer => profile.role == AccountRole.farmer;
+
+  void openTab(String label) {
+    if (label == 'Profile') {
+      refresh();
+    } else if (label == 'Products') {
+      if (profile.status != 'Approved') {
+        openVerification();
+        showError(
+          context,
+          'Farmer verification is required to publish products.',
+        );
+        return;
+      }
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ProductsScreen(service: widget.productService),
+        ),
+      );
+    } else {
+      unavailable(label);
+    }
+  }
 
   void unavailable(String name) {
     showError(context, '$name is not available in this build.');
@@ -172,7 +199,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
         ])
           Expanded(
             child: InkWell(
-              onTap: () => label == 'Profile' ? refresh() : unavailable(label),
+              onTap: () => openTab(label),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

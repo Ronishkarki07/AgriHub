@@ -112,6 +112,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
           builder: (_) => FarmerProfileScreen(
             profileService: api,
             verificationService: api,
+            productService: api,
             profile: profile,
           ),
         ),

@@ -1,9 +1,11 @@
-import 'package:mobileapp/models/registration.dart';
 import 'dart:convert';
-import 'package:mobileapp/models/document_image.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:mobileapp/models/document_image.dart';
 import 'package:mobileapp/models/farmer_profile.dart';
+import 'package:mobileapp/models/product.dart';
+import 'package:mobileapp/models/registration.dart';
 
 import 'interfaces/farmer_session.dart';
 
@@ -84,7 +86,48 @@ class FarmerApi implements FarmerSession {
     return http.MultipartFile.fromBytes(key, file.bytes, filename: file.name);
   }
 
-  Future<Map<String, dynamic>> _send(
+  @override
+  Future<List<Product>> myProducts() async {
+    final request = http.Request('GET', endpoint('products'));
+    final List<dynamic> rows = await _send(request);
+    return rows.map((row) => Product.fromJson(row)).toList();
+  }
+
+  @override
+  Future<Product> publishProduct({
+    required String name,
+    required String category,
+    required String unit,
+    required double price,
+    required int stock,
+  }) async {
+    final request = http.Request('POST', endpoint('products'));
+    request.headers['Content-Type'] = 'application/json';
+    request.bodyBytes = utf8.encode(
+      jsonEncode({
+        'name': name,
+        'category': category,
+        'unit': unit,
+        'price': price,
+        'stock': stock,
+      }),
+    );
+    return Product.fromJson(await _send(request));
+  }
+
+  @override
+  Future<Product> updateProduct(
+    int id, {
+    required double price,
+    required int stock,
+  }) async {
+    final request = http.Request('PUT', endpoint('products/$id'));
+    request.headers['Content-Type'] = 'application/json';
+    request.body = jsonEncode({'price': price, 'stock': stock});
+    return Product.fromJson(await _send(request));
+  }
+
+  Future<dynamic> _send(
     http.BaseRequest request, {
     bool registration = false,
   }) async {
@@ -97,20 +140,31 @@ class FarmerApi implements FarmerSession {
 
     final stream = await request.send().timeout(const Duration(seconds: 40));
     final response = await http.Response.fromStream(stream);
+    final productRequest = request.url.pathSegments.contains('products');
     switch (response.statusCode) {
       case 200:
+      case 201:
         if (response.bodyBytes.isEmpty) return {};
         return jsonDecode(utf8.decode(response.bodyBytes));
       case 400:
+        if (productRequest) throw 'Check the product details, price and stock.';
         if (registration) throw 'Check your name, email, age and password.';
         if (request is http.MultipartRequest) {
           throw 'Check the card ID and choose three different JPG or PNG images up to 20 MP each.';
         }
         throw 'Check your profile details.';
       case 401:
-      case 403:
         throw 'Check your farmer email and password.';
+      case 403:
+        if (productRequest) {
+          throw 'Check your verification status before managing products.';
+        }
+        throw 'Check your farmer email and password.';
+      case 404:
+        if (productRequest) throw 'Product unavailable. Refresh your products.';
+        throw 'Record not found.';
       case 409:
+        if (productRequest) throw 'Product changed. Refresh your products.';
         if (registration) throw 'Email already registered. Sign in instead.';
         throw 'Status changed. Refresh your profile.';
       case 413:

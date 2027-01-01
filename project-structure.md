@@ -2,14 +2,15 @@
 
 ## Spring Boot
 
-Start in `AgriHub/src/main/java/org/bic/agrihub`. The package names match the supplied IntelliJ example. Each entry below represents one Java source file.
+Start in `AgriHub/src/main/java/org/bic/agrihub`. Each entry below represents one Java source file.
 
 ```text
 org.bic.agrihub
 ├── Controller
 │   ├── AdminController
 │   ├── AdminLoginController
-│   └── FarmerController
+│   ├── FarmerController
+│   └── ProductController
 ├── Cors
 │   ├── AppConfig
 │   └── Cors
@@ -18,6 +19,7 @@ org.bic.agrihub
 │   ├── Admin
 │   ├── Evidence
 │   ├── Farmer
+│   ├── Product
 │   └── VerificationStatus
 ├── exception
 │   ├── CustomExceptionHandler
@@ -28,12 +30,16 @@ org.bic.agrihub
 │   ├── FarmerProfileRequest
 │   ├── FarmerRegistrationRequest
 │   ├── FarmerResponse
+│   ├── ProductRequest
+│   ├── ProductResponse
+│   ├── ProductUpdateRequest
 │   ├── ReviewDecisionRequest
 │   └── VerificationRequest
 ├── Repository
 │   ├── AdminRepository
 │   ├── EvidenceRepository
-│   └── FarmerRepository
+│   ├── FarmerRepository
+│   └── ProductRepository
 ├── Service
 │   ├── AdminService
 │   ├── AdminServiceImpl
@@ -41,6 +47,8 @@ org.bic.agrihub
 │   ├── DocumentServiceImpl
 │   ├── FarmerService
 │   ├── FarmerServiceImpl
+│   ├── ProductService
+│   ├── ProductServiceImpl
 │   ├── ReviewService
 │   ├── ReviewServiceImpl
 │   ├── SubmissionService
@@ -55,8 +63,9 @@ An interface lists the operations its callers can use. The class ending in `Impl
 
 | Action | Controller | Service implementation |
 |---|---|---|
-| Register, read or edit a profile | FarmerController | FarmerServiceImpl |
+| Register, sign in, read or edit a profile | FarmerController | FarmerServiceImpl |
 | Submit or replace all three images | FarmerController | SubmissionServiceImpl uses DocumentService to validate each image |
+| Publish, list or update products | ProductController | ProductServiceImpl |
 | List requests, view images or make a decision | AdminController | ReviewServiceImpl |
 | Sign in to the admin panel | AdminLoginController serves the form and Spring Security processes the login | AdminServiceImpl looks up the admin by email |
 
@@ -73,6 +82,7 @@ mobileapp/lib
 ├── models
 │   ├── document_image.dart
 │   ├── farmer_profile.dart
+│   ├── product.dart
 │   └── registration.dart
 ├── screens
 │   ├── auth
@@ -81,6 +91,8 @@ mobileapp/lib
 │   │   └── role_screen.dart
 │   ├── farmer
 │   │   ├── farmer_profile_screen.dart
+│   │   ├── product_form_screen.dart
+│   │   ├── products_screen.dart
 │   │   └── verification_screen.dart
 │   └── onboarding
 │       ├── onboarding_screen.dart
@@ -88,6 +100,7 @@ mobileapp/lib
 ├── services
 │   ├── interfaces
 │   │   ├── farmer_session.dart
+│   │   ├── product_service.dart
 │   │   ├── profile_service.dart
 │   │   └── verification_service.dart
 │   ├── document_picker.dart
@@ -101,7 +114,19 @@ mobileapp/lib
     └── verification_status.dart
 ```
 
-The role screen passes the API constructor into the login screen. The shared registration form checks the name, age, email and passwords before sending a request. Spring Boot repeats the checks and stores only a password hash. The database role controls access to verification. To change the upload limit, check the document picker, Spring multipart settings and database column sizes together. To change a rejection message, look in `verification_status.dart`.
+The role screen passes the API constructor into the login screen. The shared registration form checks the name, age, email, phone number and passwords before sending a request. Spring Boot repeats the checks and stores only a password hash. The database role controls access to verification. To change the upload limit, check the document picker, Spring multipart settings and database column sizes together. To change a rejection message, look in `verification_status.dart`.
+
+The onboarding screens use the generated [harvest illustration](mobileapp/assets/images/harvest.png). Font licenses are in [assets/fonts](mobileapp/assets/fonts/).
+
+## Product API
+
+[FarmerApi](mobileapp/lib/services/farmer_api.dart) implements the Flutter product service. [ProductServiceImpl](AgriHub/src/main/java/org/bic/agrihub/Service/ProductServiceImpl.java) checks the signed-in farmer’s approval status for every operation. Spring derives ownership from the authenticated account.
+
+| Method | Route | Operation |
+| --- | --- | --- |
+| GET | `/api/farmer/products` | List the farmer’s own products, newest first. |
+| POST | `/api/farmer/products` | Publish a listing with `name`, `category`, `unit`, `price` and `stock`. |
+| PUT | `/api/farmer/products/{id}` | Update `price` and `stock` for an owned listing. |
 
 ## Admin portal
 

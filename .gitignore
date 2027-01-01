@@ -17,6 +17,7 @@
 **/.flutter-plugins
 **/.flutter-plugins-dependencies
 **/.packages
+/mobileapp/devtools_options.yaml
 
 # IDE
 .vscode/

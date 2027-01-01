@@ -26,6 +26,9 @@ public class Farmer {
     @Column(unique = true, nullable = false)
     private String email;
 
+    @Column(unique = true, length = 10)
+    private String phone;
+
     private String passwordHash;
     private String displayName;
     private Integer age;
@@ -37,6 +40,20 @@ public class Farmer {
     // Older profiles were created before consumer registration was available.
     public AccountRole getRole() {
         return role == null ? AccountRole.FARMER : role;
+    }
+
+    public boolean canSignInAs(AccountRole selectedRole) {
+        return getRole() == selectedRole;
+    }
+
+    // Use the same ten-digit number for registration and phone sign-in.
+    public static String normalizePhone(String input) {
+        if (input == null || input.isBlank()) return null;
+        String number = input.strip().replace(" ", "").replace("-", "");
+        if (number.startsWith("+977")) {
+            number = number.substring(4);
+        }
+        return number.matches("9[0-9]{9}") ? number : null;
     }
 
     private String district;

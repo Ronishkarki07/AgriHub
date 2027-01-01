@@ -43,6 +43,7 @@ public class FarmerServiceImpl implements FarmerService {
         Farmer farmer = new Farmer();
         farmer.setRole(request.role() == null ? AccountRole.FARMER : request.role());
         farmer.setDisplayName(request.displayName().strip());
+        farmer.setPhone(request.phone());
         farmer.setAge(request.age());
         farmer.setRegisteredAt(Instant.now());
         if (farmer.getRole() == AccountRole.FARMER) {
@@ -51,6 +52,15 @@ public class FarmerServiceImpl implements FarmerService {
         farmer.setEmail(request.email().toLowerCase(Locale.ROOT));
         farmer.setPasswordHash(encoder.encode(request.password()));
         farmers.saveAndFlush(farmer);
+    }
+
+    @Override
+    public FarmerResponse login(String email, AccountRole selectedRole) {
+        Farmer farmer = findFarmer(email);
+        if (!farmer.canSignInAs(selectedRole)) {
+            throw new RestException(HttpStatus.FORBIDDEN, "Select the role registered to this account");
+        }
+        return FarmerResponse.from(farmer);
     }
 
     @Override

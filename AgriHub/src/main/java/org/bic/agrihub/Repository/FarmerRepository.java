@@ -11,6 +11,8 @@ import java.util.Optional;
 public interface FarmerRepository extends JpaRepository<Farmer, String> {
     Optional<Farmer> findByEmail(String email);
 
+    Optional<Farmer> findByPhone(String phone);
+
     // Keep the verification status stable until the listing transaction finishes.
     @Lock(LockModeType.PESSIMISTIC_READ)
     Optional<Farmer> findForListingByEmail(String email);

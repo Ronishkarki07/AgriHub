@@ -2,6 +2,7 @@ package org.bic.agrihub.Controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.bic.agrihub.Entity.AccountRole;
 import org.bic.agrihub.Models.FarmerProfileRequest;
 import org.bic.agrihub.Models.FarmerRegistrationRequest;
 import org.bic.agrihub.Models.FarmerResponse;
@@ -22,6 +23,11 @@ public class FarmerController {
     @PostMapping("/register")
     public void register(@Valid @RequestBody FarmerRegistrationRequest request) {
         farmerService.register(request);
+    }
+
+    @PostMapping("/login")
+    public FarmerResponse login(Principal user, @RequestParam AccountRole role) {
+        return farmerService.login(user.getName(), role);
     }
 
     @GetMapping("/me")

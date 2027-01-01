@@ -161,7 +161,7 @@ class VerificationTests {
                         .header("X-AgriHub-Client", "flutter")
                         .contentType("application/json")
                         .content("""
-                                {"displayName":"Maya","age":26,"email":"sample@example.org",
+                                {"displayName":"Maya","age":26,"email":"sample@example.org","phone":"9841234567",
                                  "password":"Test#123","confirmPassword":"Test#123"}
                                 """))
                 .andExpect(status().isOk());

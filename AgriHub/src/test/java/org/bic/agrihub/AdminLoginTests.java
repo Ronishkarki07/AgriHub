@@ -107,7 +107,7 @@ class AdminLoginTests {
                 .andExpect(redirectedUrl("/login?error"));
         mvc.perform(post("/api/farmer/register").header("X-AgriHub-Client","flutter").contentType("application/json")
                 .content("""
-                        {"email":"farmer@example.org","displayName":"Farmer","age":28,
+                        {"email":"farmer@example.org","displayName":"Farmer","age":28,"phone":"9841234567",
                          "password":"Garden#3","confirmPassword":"Garden#3"}
                         """)).andExpect(status().isOk());
         mvc.perform(post("/login").with(csrf()).param("username", "farmer@example.org").param("password", "Garden#3"))

@@ -29,6 +29,7 @@ class _RegistrationFormState extends State<RegistrationForm> {
   final form = GlobalKey<FormState>();
   final name = TextEditingController();
   final email = TextEditingController();
+  final phone = TextEditingController();
   final age = TextEditingController();
   final password = TextEditingController();
   final confirm = TextEditingController();
@@ -36,7 +37,7 @@ class _RegistrationFormState extends State<RegistrationForm> {
 
   @override
   void dispose() {
-    for (final field in [name, email, age, password, confirm, farm]) {
+    for (final field in [name, email, phone, age, password, confirm, farm]) {
       field.dispose();
     }
     super.dispose();
@@ -49,6 +50,7 @@ class _RegistrationFormState extends State<RegistrationForm> {
       password.text,
       Registration(
         displayName: name.text,
+        phone: phone.text,
         age: int.parse(age.text, radix: 10),
         confirmPassword: confirm.text,
         farm: farm.text,
@@ -137,6 +139,14 @@ class _RegistrationFormState extends State<RegistrationForm> {
                   keyboard: TextInputType.emailAddress,
                   validate: RegistrationRules.email,
                   autofill: const [AutofillHints.email],
+                ),
+                field(
+                  'Phone number',
+                  phone,
+                  hint: '9841XXXXXX',
+                  keyboard: TextInputType.phone,
+                  validate: RegistrationRules.phone,
+                  autofill: const [AutofillHints.telephoneNumber],
                 ),
                 field(
                   'Age',

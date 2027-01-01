@@ -11,6 +11,7 @@ class Registration {
   final int age;
   final String confirmPassword;
   final String? farm;
+  final String phone;
   final AccountRole role;
 
   const Registration({
@@ -19,11 +20,13 @@ class Registration {
     required this.confirmPassword,
     required this.role,
     this.farm,
+    required this.phone,
   });
 
   Map<String, dynamic> toJson(String email, String password) => {
     'displayName': displayName.trim(),
     'age': age,
+    'phone': phone.trim(),
     'email': email.trim().toLowerCase(),
     'password': password,
     'confirmPassword': confirmPassword,
@@ -50,6 +53,23 @@ class RegistrationRules {
       return 'Enter a valid email address.';
     }
     return null;
+  }
+
+  static String? phone(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Enter your phone number.';
+    }
+    final number = value.trim().replaceAll(RegExp(r'[ -]'), '');
+    if (!RegExp(r'^(\+977)?9[0-9]{9}$').hasMatch(number)) {
+      return 'Enter a 10-digit mobile number starting with 9.';
+    }
+    return null;
+  }
+
+  static String? login(String? value) {
+    final input = value?.trim() ?? '';
+    if (input.isEmpty) return 'Enter your email or phone number.';
+    return input.contains('@') ? email(input) : phone(input);
   }
 
   static String? age(String? value) {

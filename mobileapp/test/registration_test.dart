@@ -20,9 +20,13 @@ void main() {
     }
   });
 
-  test('Name, email and age are required and validated', () {
+  test('Name, email, phone and age are required and validated', () {
     expect(RegistrationRules.name('  '), isNotNull);
     expect(RegistrationRules.email('aa@bb'), isNotNull);
+    for (final value in [null, '', '  ', '1234567890']) {
+      expect(RegistrationRules.phone(value), isNotNull);
+    }
+    expect(RegistrationRules.phone('+977 9841-234567'), isNull);
     for (final value in ['', '-1', '20.4', '0', 'eleven']) {
       expect(RegistrationRules.age(value), isNotNull);
     }
@@ -75,10 +79,15 @@ void main() {
     expect(submitted, isNull);
     await enter('Confirm password', 'Sample#3');
     await create();
+    expect(find.text('Enter your phone number.'), findsOneWidget);
+    expect(submitted, isNull);
+    await enter('Phone number', '9841234567');
+    await create();
     expect(submitted, {
       'displayName': 'Maya',
       'age': 29,
       'email': 'maya@example.org',
+      'phone': '9841234567',
       'role': 'FARMER',
       'password': 'Sample#3',
       'confirmPassword': 'Sample#3',

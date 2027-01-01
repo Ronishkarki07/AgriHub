@@ -10,10 +10,10 @@ import 'package:mobileapp/models/registration.dart';
 import 'interfaces/farmer_session.dart';
 
 class FarmerApi implements FarmerSession {
-  final String email;
+  final String identifier;
   final String password;
 
-  FarmerApi(this.email, this.password);
+  FarmerApi(this.identifier, this.password);
 
   String get baseUrl {
     const configured = String.fromEnvironment('API_URL');
@@ -38,9 +38,17 @@ class FarmerApi implements FarmerSession {
     final request = http.Request('POST', endpoint('register'));
     request.headers['Content-Type'] = 'application/json';
     request.bodyBytes = utf8.encode(
-      jsonEncode(details.toJson(email, password)),
+      jsonEncode(details.toJson(identifier, password)),
     );
     await _send(request, registration: true);
+  }
+
+  @override
+  Future<FarmerProfile> login(AccountRole role) async {
+    final url = endpoint(
+      'login',
+    ).replace(queryParameters: {'role': role.name.toUpperCase()});
+    return FarmerProfile.fromJson(await _send(http.Request('POST', url)));
   }
 
   @override
@@ -134,7 +142,7 @@ class FarmerApi implements FarmerSession {
     request.headers['X-AgriHub-Client'] = 'flutter';
     request.headers['Accept'] = 'application/json';
     if (!registration) {
-      final credentials = base64Encode(utf8.encode('$email:$password'));
+      final credentials = base64Encode(utf8.encode('$identifier:$password'));
       request.headers['Authorization'] = 'Basic $credentials';
     }
 
@@ -148,24 +156,31 @@ class FarmerApi implements FarmerSession {
         return jsonDecode(utf8.decode(response.bodyBytes));
       case 400:
         if (productRequest) throw 'Check the product details, price and stock.';
-        if (registration) throw 'Check your name, email, age and password.';
+        if (registration) {
+          throw 'Check your name, email, phone, age and password.';
+        }
         if (request is http.MultipartRequest) {
           throw 'Check the card ID and choose three different JPG or PNG images up to 20 MP each.';
         }
         throw 'Check your profile details.';
       case 401:
-        throw 'Check your farmer email and password.';
+        throw 'Check your email or phone number and password.';
       case 403:
+        if (request.url.pathSegments.last == 'login') {
+          throw 'Switch to the role you chose when creating this account.';
+        }
         if (productRequest) {
           throw 'Check your verification status before managing products.';
         }
-        throw 'Check your farmer email and password.';
+        throw 'Check your email or phone number and password.';
       case 404:
         if (productRequest) throw 'Product unavailable. Refresh your products.';
         throw 'Record not found.';
       case 409:
         if (productRequest) throw 'Product changed. Refresh your products.';
-        if (registration) throw 'Email already registered. Sign in instead.';
+        if (registration) {
+          throw 'Email or phone number already registered. Sign in instead.';
+        }
         throw 'Status changed. Refresh your profile.';
       case 413:
         throw 'Each image must be 5 MB or smaller.';

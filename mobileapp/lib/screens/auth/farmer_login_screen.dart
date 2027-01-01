@@ -11,7 +11,8 @@ import 'package:mobileapp/widgets/form_widgets.dart';
 import 'registration_form.dart';
 
 class FarmerLoginScreen extends StatefulWidget {
-  final FarmerSession Function(String email, String password) createSession;
+  final FarmerSession Function(String identifier, String password)
+  createSession;
   final AccountRole initialRole;
   const FarmerLoginScreen({
     super.key,
@@ -25,7 +26,7 @@ class FarmerLoginScreen extends StatefulWidget {
 
 class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
   final form = GlobalKey<FormState>();
-  final email = TextEditingController();
+  final identifier = TextEditingController();
   final password = TextEditingController();
   late AccountRole role = widget.initialRole;
   bool registering = false;
@@ -33,44 +34,82 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
   bool hidePassword = true;
   bool remember = true;
 
+  String get identifierKey => 'loginIdentifier.${role.name}';
+  String get rememberKey => 'rememberLogin.${role.name}';
+
   @override
   void initState() {
     super.initState();
-    restoreEmail();
+    restoreIdentifier();
   }
 
-  Future<void> restoreEmail() async {
+  Future<void> restoreIdentifier() async {
+    final selectedRole = role;
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (!mounted || email.text.isNotEmpty) return;
-      email.text = prefs.getString('loginEmail') ?? '';
+      if (!mounted || role != selectedRole) return;
+      setState(() => remember = prefs.getBool(rememberKey) ?? true);
+      if (remember && identifier.text.isEmpty) {
+        identifier.text = prefs.getString(identifierKey) ?? '';
+      }
+      // The old shared entries have no trusted role, so never prefill from them.
+      if (prefs.containsKey('loginEmail')) await prefs.remove('loginEmail');
+      if (prefs.containsKey('loginIdentifier')) {
+        await prefs.remove('loginIdentifier');
+      }
     } catch (_) {
       // Local storage can be unavailable in private browsing.
     }
   }
 
-  Future<void> rememberEmail(String address) async {
+  void changeRole(AccountRole next) {
+    if (role == next) return;
+    identifier.clear();
+    password.clear();
+    setState(() {
+      role = next;
+      remember = true;
+      hidePassword = true;
+    });
+    restoreIdentifier();
+  }
+
+  Future<void> toggleRemember() async {
+    final enabled = !remember;
+    final key = identifierKey;
+    final setting = rememberKey;
+    setState(() => remember = enabled);
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (remember) {
-        await prefs.setString('loginEmail', address);
-      } else {
-        await prefs.remove('loginEmail');
-      }
+      await prefs.setBool(setting, enabled);
+      if (!enabled) await prefs.remove(key);
     } catch (_) {
-      // Remembering an address is optional for sign-in.
+      // Keep the current choice even when local storage is unavailable.
+    }
+  }
+
+  Future<void> rememberIdentifier(String address) async {
+    if (!remember) return;
+    final key = identifierKey;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(key, address);
+    } catch (_) {
+      // Remembering an identifier is optional for sign-in.
     }
   }
 
   @override
   void dispose() {
-    email.dispose();
+    identifier.dispose();
     password.dispose();
     super.dispose();
   }
 
   void signIn() {
-    if (form.currentState!.validate()) authenticate(email.text, password.text);
+    if (form.currentState!.validate()) {
+      authenticate(identifier.text, password.text);
+    }
   }
 
   Future<void> authenticate(
@@ -87,19 +126,19 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
       if (details != null) {
         await api.register(details);
         if (!mounted) return;
-        email.text = address;
+        identifier.text = address;
         setState(() => registering = false);
       }
-      final profile = await api.getProfile();
+      final profile = await api.login(role);
       if (!mounted) return;
       if (profile.role != role) {
         showError(
           context,
-          'Choose the ${profile.role.label} role to sign in with this email.',
+          'Choose the ${profile.role.label} role to sign in with this account.',
         );
         return;
       }
-      if (details == null) await rememberEmail(address);
+      await rememberIdentifier(address);
       if (!mounted) return;
       password.clear();
       setState(() {
@@ -117,7 +156,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
           ),
         ),
       );
-      if (mounted && !remember) email.clear();
+      if (mounted) identifier.text = remember ? address : '';
     } catch (error) {
       if (mounted) showError(context, error);
     } finally {
@@ -142,8 +181,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Selected role', style: body(size: 12, color: muted)),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2.5),
               Text('${role.label} Account', style: body(bold: true)),
+              const SizedBox(height: 1.5),
             ],
           ),
         ),
@@ -160,10 +200,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
       Semantics(
         checked: remember,
         child: InkWell(
-          onTap: () {
-            setState(() => remember = !remember);
-            if (!remember) rememberEmail('');
-          },
+          onTap: toggleRemember,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -217,7 +254,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
         },
         child: RegistrationForm(
           role: role,
-          changeRole: (value) => setState(() => role = value),
+          changeRole: changeRole,
           login: () => setState(() => registering = false),
           busy: busy,
           submit: authenticate,
@@ -231,13 +268,17 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
         setState(() => registering = true);
       }),
       children: [
-        authHeader('Change Role', () => Navigator.pop(context)),
+        authHeader(
+          'Change Role',
+          () => Navigator.pop(context),
+          icon: 'login_back',
+        ),
         const SizedBox(height: 24),
         roleBanner(),
         const SizedBox(height: 24),
         authTitle(
           'Welcome back',
-          'Sign in with your registered email address.',
+          'Sign in with your registered email or phone number.',
         ),
         const SizedBox(height: 24),
         Form(
@@ -248,12 +289,12 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
               spacing: 16,
               children: [
                 field(
-                  'Email address',
-                  email,
+                  'Email or phone number',
+                  identifier,
                   icon: 'user',
-                  hint: 'sita@email.com',
-                  validate: RegistrationRules.email,
-                  keyboard: TextInputType.emailAddress,
+                  hint: '98XXXXXXXX or sita@email.com',
+                  validate: RegistrationRules.login,
+                  keyboard: TextInputType.text,
                   autofill: const [AutofillHints.username],
                 ),
                 field(
@@ -267,6 +308,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                   validate: (s) =>
                       s == null || s.isEmpty ? 'Enter your password.' : null,
                   suffix: IconButton(
+                    padding: const EdgeInsets.only(top: 4),
                     tooltip: hidePassword ? 'Show password' : 'Hide password',
                     onPressed: () =>
                         setState(() => hidePassword = !hidePassword),

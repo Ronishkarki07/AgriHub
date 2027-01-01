@@ -56,13 +56,14 @@ Widget field(
           prefixIcon: icon == null
               ? null
               : Padding(
-                  padding: const EdgeInsets.only(left: 12, right: 8),
+                  padding: const EdgeInsets.only(left: 12, right: 5),
                   child: graphic(icon),
                 ),
-          prefixIconConstraints: const BoxConstraints(minWidth: 40),
+          prefixIconConstraints: const BoxConstraints.tightFor(width: 37),
           suffixIcon: suffix,
           suffixIconConstraints: const BoxConstraints(
             minWidth: 44,
+            maxWidth: 44,
             maxHeight: 42,
           ),
         ),

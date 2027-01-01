@@ -63,7 +63,7 @@ void main() {
     final profile = FarmerProfile.fromJson({
       'code': 'F1',
       'displayName': 'Maya',
-      'email': api.email,
+      'email': api.identifier,
       'role': 'FARMER',
       'status': status,
     });

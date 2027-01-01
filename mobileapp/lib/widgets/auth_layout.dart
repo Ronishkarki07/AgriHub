@@ -61,25 +61,26 @@ class AuthLayout extends StatelessWidget {
   }
 }
 
-Widget authHeader(String label, VoidCallback onBack) => Row(
-  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-  children: [
-    InkWell(
-      onTap: onBack,
-      child: SizedBox(
-        height: 28,
-        child: Row(
-          children: [
-            graphic('back'),
-            const SizedBox(width: 4),
-            Text(label, style: body(size: 12, bold: true, color: green)),
-          ],
+Widget authHeader(String label, VoidCallback onBack, {String icon = 'back'}) =>
+    Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        InkWell(
+          onTap: onBack,
+          child: SizedBox(
+            height: 28,
+            child: Row(
+              children: [
+                graphic(icon),
+                const SizedBox(width: 4),
+                Text(label, style: body(size: 12, bold: true, color: green)),
+              ],
+            ),
+          ),
         ),
-      ),
-    ),
-    brand(),
-  ],
-);
+        brand(),
+      ],
+    );
 Widget authTitle(String title, String subtitle) => Column(
   crossAxisAlignment: CrossAxisAlignment.start,
   children: [

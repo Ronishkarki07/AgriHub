@@ -12,6 +12,7 @@ import 'interfaces/farmer_session.dart';
 class FarmerApi implements FarmerSession {
   final String identifier;
   final String password;
+  AccountRole _role = AccountRole.farmer;
 
   FarmerApi(this.identifier, this.password);
 
@@ -25,8 +26,9 @@ class FarmerApi implements FarmerSession {
     return 'http://127.0.0.1:8080';
   }
 
-  Uri endpoint(String path) {
-    final url = Uri.parse('$baseUrl/api/farmer/$path');
+  Uri endpoint(String path, {AccountRole role = AccountRole.farmer}) {
+    final account = role == AccountRole.consumer ? 'customer' : 'farmer';
+    final url = Uri.parse('$baseUrl/api/$account/$path');
     if (kReleaseMode && url.scheme != 'https') {
       throw 'Configure an HTTPS API_URL for release.';
     }
@@ -35,7 +37,10 @@ class FarmerApi implements FarmerSession {
 
   @override
   Future<void> register(Registration details) async {
-    final request = http.Request('POST', endpoint('register'));
+    final request = http.Request(
+      'POST',
+      endpoint('register', role: details.role),
+    );
     request.headers['Content-Type'] = 'application/json';
     request.bodyBytes = utf8.encode(
       jsonEncode(details.toJson(identifier, password)),
@@ -47,13 +52,18 @@ class FarmerApi implements FarmerSession {
   Future<FarmerProfile> login(AccountRole role) async {
     final url = endpoint(
       'login',
+      role: role,
     ).replace(queryParameters: {'role': role.name.toUpperCase()});
-    return FarmerProfile.fromJson(await _send(http.Request('POST', url)));
+    final profile = FarmerProfile.fromJson(
+      await _send(http.Request('POST', url)),
+    );
+    _role = profile.role;
+    return profile;
   }
 
   @override
   Future<FarmerProfile> getProfile() async {
-    final request = http.Request('GET', endpoint('me'));
+    final request = http.Request('GET', endpoint('me', role: _role));
     return FarmerProfile.fromJson(await _send(request));
   }
 
@@ -149,6 +159,14 @@ class FarmerApi implements FarmerSession {
     final stream = await request.send().timeout(const Duration(seconds: 40));
     final response = await http.Response.fromStream(stream);
     final productRequest = request.url.pathSegments.contains('products');
+    if (response.statusCode == 403 &&
+        response.body.trim() == 'Invalid CORS request') {
+      throw 'The server blocked this app address. Open the app on localhost and try again.';
+    }
+    if (registration &&
+        (response.statusCode == 401 || response.statusCode == 403)) {
+      throw 'The server blocked registration. Refresh the app and try again.';
+    }
     switch (response.statusCode) {
       case 200:
       case 201:

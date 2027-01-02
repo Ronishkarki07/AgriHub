@@ -25,6 +25,20 @@ class LoginApi extends FarmerApi {
 }
 
 void main() {
+  test('Account routes use the selected role', () {
+    final api = FarmerApi('test@example.org', 'Sample#3');
+    for (final path in ['register', 'login', 'me']) {
+      expect(
+        api.endpoint(path, role: AccountRole.consumer).path,
+        '/api/customer/$path',
+      );
+      expect(
+        api.endpoint(path, role: AccountRole.farmer).path,
+        '/api/farmer/$path',
+      );
+    }
+  });
+
   test('Both sign-in methods are validated before sending credentials', () {
     for (final input in [
       '9841234567',

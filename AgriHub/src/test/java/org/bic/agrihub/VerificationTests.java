@@ -49,10 +49,16 @@ class VerificationTests {
     }
 
     @Test
-    void onlyFarmerRoutesAcceptTheFlutterOrigin() throws Exception {
+    void onlyMobileRoutesAcceptTheFlutterOrigin() throws Exception {
         mvc.perform(options("/api/farmer/me")
                         .header("Origin", "http://localhost:8095")
                         .header("Access-Control-Request-Method", "PUT"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:8095"));
+
+        mvc.perform(options("/api/customer/me")
+                        .header("Origin", "http://localhost:8095")
+                        .header("Access-Control-Request-Method", "GET"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:8095"));
 

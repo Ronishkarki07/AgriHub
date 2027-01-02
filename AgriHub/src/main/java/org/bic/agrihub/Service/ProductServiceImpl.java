@@ -1,7 +1,6 @@
 package org.bic.agrihub.Service;
 
 import lombok.RequiredArgsConstructor;
-import org.bic.agrihub.Entity.AccountRole;
 import org.bic.agrihub.Entity.Farmer;
 import org.bic.agrihub.Entity.Product;
 import org.bic.agrihub.Entity.VerificationStatus;
@@ -56,7 +55,7 @@ public class ProductServiceImpl implements ProductService {
     private Farmer verifiedFarmer(String email) {
         Farmer farmer = farmers.findForListingByEmail(email)
                 .orElseThrow(() -> new RestException(HttpStatus.FORBIDDEN, "Farmer account required"));
-        if (farmer.getRole() != AccountRole.FARMER || farmer.getStatus() != VerificationStatus.Approved) {
+        if (farmer.getStatus() != VerificationStatus.Approved) {
             throw new RestException(HttpStatus.FORBIDDEN, "Farmer verification is required");
         }
         return farmer;

@@ -2,6 +2,7 @@ package org.bic.agrihub;
 
 import org.bic.agrihub.Entity.*;
 import org.bic.agrihub.Models.ProductRequest;
+import org.bic.agrihub.Repository.CustomerRepository;
 import org.bic.agrihub.Repository.EvidenceRepository;
 import org.bic.agrihub.Repository.FarmerRepository;
 import org.bic.agrihub.Repository.ProductRepository;
@@ -28,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AdminUserTests {
     private static final String URL = "/api/admin/users/{code}";
     @Autowired private FarmerRepository users;
+    @Autowired private CustomerRepository customers;
     @Autowired private EvidenceRepository documents;
     @Autowired private ProductRepository products;
     @Autowired private ProductService listings;
@@ -38,36 +40,36 @@ class AdminUserTests {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
     }
 
-    private Farmer account(String email, AccountRole role) {
+    private Farmer account(String email) {
         Farmer user = new Farmer();
         user.setEmail(email);
-        user.setRole(role);
-        if (role == AccountRole.FARMER) {
-            user.setSubmission(documents.save(new Evidence()).getId());
-            user.setStatus(VerificationStatus.Approved);
-        }
+        user.setSubmission(documents.save(new Evidence()).getId());
+        user.setStatus(VerificationStatus.Approved);
         return users.saveAndFlush(user);
     }
 
     @Test
     void onlyAnAdminWithCsrfCanDeleteAConsumer() throws Exception {
-        String code = account("buyer@example.org", AccountRole.CONSUMER).getCode();
+        Customer customer = new Customer();
+        customer.setCode("AH-legacy");
+        customer.setEmail("buyer@example.org");
+        String code = customers.saveAndFlush(customer).getCode();
         mvc.perform(delete(URL, code).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isForbidden());
         for (AccountRole role : AccountRole.values()) {
             mvc.perform(delete(URL, code).with(user("mobile").roles(role.name())).with(csrf()))
                     .andExpect(status().isForbidden());
         }
-        assertTrue(users.existsById(code));
+        assertTrue(customers.existsById(code));
         mvc.perform(delete(URL, code).with(user("admin").roles("ADMIN")).with(csrf()))
                 .andExpect(status().isNoContent());
-        assertFalse(users.existsById(code));
+        assertFalse(customers.existsById(code));
     }
 
     @Test
     void removesOnlyTheSelectedFarmersDocumentsAndProducts() throws Exception {
-        Farmer owner = account("owner@example.org", AccountRole.FARMER);
-        Farmer other = account("neighbor@example.org", AccountRole.FARMER);
+        Farmer owner = account("owner@example.org");
+        Farmer other = account("neighbor@example.org");
         var tomato = new ProductRequest("Tomato", "Vegetables", "kg", BigDecimal.TEN, 5);
         var removed = listings.publish(owner.getEmail(), tomato);
         var kept = listings.publish(other.getEmail(), tomato);

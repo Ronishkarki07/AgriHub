@@ -10,50 +10,42 @@ import org.bic.agrihub.Models.FarmerResponse;
 import org.bic.agrihub.Repository.FarmerRepository;
 import org.bic.agrihub.exception.RestException;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
 public class FarmerServiceImpl implements FarmerService {
     private final FarmerRepository farmers;
-    private final PasswordEncoder encoder;
+    private final RegistrationPolicy registration;
 
     @Override
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public void register(FarmerRegistrationRequest request) {
-        if (!request.hasStrongPassword()) {
-            throw new RestException(HttpStatus.BAD_REQUEST,
-                    "Use 8–16 characters with an uppercase letter, a number and a symbol.");
+        if (request.role() != null && request.role() != AccountRole.FARMER) {
+            throw new RestException(HttpStatus.BAD_REQUEST, "Choose the farmer role");
         }
-        if (!request.password().equals(request.confirmPassword())) {
-            throw new RestException(HttpStatus.BAD_REQUEST, "Passwords do not match.");
-        }
-
         Farmer farmer = new Farmer();
-        farmer.setRole(request.role() == null ? AccountRole.FARMER : request.role());
         farmer.setDisplayName(request.displayName().strip());
         farmer.setPhone(request.phone());
         farmer.setAge(request.age());
         farmer.setRegisteredAt(Instant.now());
-        if (farmer.getRole() == AccountRole.FARMER) {
-            farmer.setFarm(optionalText(request.farm()));
-        }
-        farmer.setEmail(request.email().toLowerCase(Locale.ROOT));
-        farmer.setPasswordHash(encoder.encode(request.password()));
+        farmer.setFarm(optionalText(request.farm()));
+        farmer.setEmail(request.email());
+        farmer.setPasswordHash(registration.validateAndHash(request.email(), request.phone(),
+                request.password(), request.confirmPassword()));
         farmers.saveAndFlush(farmer);
     }
 
     @Override
     public FarmerResponse login(String email, AccountRole selectedRole) {
-        Farmer farmer = findFarmer(email);
-        if (!farmer.canSignInAs(selectedRole)) {
-            throw new RestException(HttpStatus.FORBIDDEN, "Select the role registered to this account");
+        if (selectedRole != AccountRole.FARMER) {
+            throw new RestException(HttpStatus.FORBIDDEN, "Choose the farmer role");
         }
-        return FarmerResponse.from(farmer);
+        return getProfile(email);
     }
 
     @Override

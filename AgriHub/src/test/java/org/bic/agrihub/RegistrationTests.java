@@ -1,5 +1,6 @@
 package org.bic.agrihub;
 
+import org.bic.agrihub.Repository.CustomerRepository;
 import org.bic.agrihub.Repository.FarmerRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -26,6 +28,7 @@ class RegistrationTests {
             """;
     private MockMvc mvc;
     @Autowired private FarmerRepository farmers;
+    @Autowired private CustomerRepository customers;
 
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
@@ -33,8 +36,31 @@ class RegistrationTests {
     }
 
     private void register(String json, int statusCode) throws Exception {
-        mvc.perform(post("/api/farmer/register").header("X-AgriHub-Client", "flutter")
+        registerAt("/api/farmer/register", json, statusCode);
+    }
+
+    private void registerAt(String path, String json, int statusCode) throws Exception {
+        mvc.perform(post(path).header("X-AgriHub-Client", "flutter")
                 .contentType("application/json").content(json)).andExpect(status().is(statusCode));
+    }
+
+    @Test
+    void registrationAcceptsLocalFlutterPortsAndRejectsOtherWebsites() throws Exception {
+        for (String account : new String[]{"farmer", "customer"}) {
+            String path = "/api/" + account + "/register";
+            String json = VALID.replace("}", ",\"role\":\"CONSUMER\"}");
+            boolean farmer = account.equals("farmer");
+            String origin = farmer ? "http://localhost:52134" : "http://127.0.0.1:50988";
+            String body = farmer ? VALID : json.replace("sita@", "buyer@").replace("9841234567", "9800000001");
+            mvc.perform(post(path).header("Origin", "http://localhost.example.org:52134")
+                    .header("X-AgriHub-Client", "flutter").contentType("application/json").content(body))
+                    .andExpect(status().isForbidden())
+                    .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+            mvc.perform(post(path).header("Origin", origin).header("X-AgriHub-Client", "flutter")
+                    .contentType("application/json").content(body))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Access-Control-Allow-Origin", origin));
+        }
     }
 
     @Test
@@ -72,22 +98,27 @@ class RegistrationTests {
 
     @Test
     void consumerCannotSubmitFarmerDocuments() throws Exception {
-        register(VALID.replace("}", ",\"role\":\"CONSUMER\"}"), 200);
+        registerAt("/api/customer/register", VALID.replace("}", ",\"role\":\"CONSUMER\"}"), 200);
         var login = httpBasic("sita@example.org", "Garden#3");
-        mvc.perform(get("/api/farmer/me").with(login)).andExpect(jsonPath("$.role").value("CONSUMER"));
+        mvc.perform(get("/api/customer/me").with(login)).andExpect(jsonPath("$.role").value("CONSUMER"));
+        mvc.perform(get("/api/farmer/me").with(login)).andExpect(status().isForbidden());
         mvc.perform(post("/api/farmer/verification").with(login).header("X-AgriHub-Client", "flutter"))
                 .andExpect(status().isForbidden());
     }
 
     private ResultActions login(
             String identifier, String password, String role) throws Exception {
-        return mvc.perform(post("/api/farmer/login").param("role", role)
+        String path = role.equals("CONSUMER") ? "/api/customer/login" : "/api/farmer/login";
+        return mvc.perform(post(path).param("role", role)
                 .header("X-AgriHub-Client", "flutter").with(httpBasic(identifier, password)));
     }
 
     @Test
     void consumerCanSignInWithPhoneOrEmailButCannotUseFarmerActions() throws Exception {
-        register(VALID.replace("9841234567", "+977 9841-234567").replace("}", ",\"role\":\"CONSUMER\"}"), 200);
+        registerAt("/api/customer/register", VALID.replace("9841234567", "+977 9841-234567").replace("}", ",\"role\":\"CONSUMER\"}"), 200);
+        assertTrue(farmers.findByEmail("sita@example.org").isEmpty());
+        var customer = customers.findByPhone("9841234567").orElseThrow();
+        assertNotEquals("Garden#3", customer.getPasswordHash());
         for (String identifier : new String[]{"9841234567", "+9779841234567", "SITA@example.org"}) {
             login(identifier, "Garden#3", "CONSUMER").andExpect(status().isOk())
                     .andExpect(jsonPath("$.role").value("CONSUMER"))
@@ -98,6 +129,39 @@ class RegistrationTests {
         login("9841234567", "wrong", "CONSUMER").andExpect(status().isUnauthorized());
         mvc.perform(get("/api/farmer/products").with(httpBasic("9841234567", "Garden#3")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void customerRegistrationValidatesTheRoleAndProtectsSharedIdentifiers() throws Exception {
+        String path = "/api/customer/register";
+        String customer = VALID.replace("}", ",\"role\":\"CONSUMER\"}");
+        registerAt(path, VALID, 400);
+        registerAt(path, customer.replace("CONSUMER", "FARMER"), 400);
+        registerAt(path, customer.replace("Garden#3", "weak"), 400);
+        registerAt(path, customer.replaceFirst("Garden#3", "Garden#4"), 400);
+        register(customer, 400);
+        registerAt(path, customer, 200);
+        register(VALID.replace("9841234567", "9800000000").replace("sita@", "SITA@"), 409);
+        register(VALID.replace("sita@", "other@"), 409);
+        assertEquals(0, farmers.count());
+        assertEquals(1, customers.count());
+    }
+
+    @Test
+    void selectedRoleMustMatchBothTheEndpointAndCredentials() throws Exception {
+        registerAt("/api/customer/register", VALID.replace("}", ",\"role\":\"CONSUMER\"}"), 200);
+        var buyer = httpBasic("sita@example.org", "Garden#3");
+        mvc.perform(post("/api/customer/login").with(buyer).header("X-AgriHub-Client", "flutter")
+                .param("role", "FARMER")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/customer/login").with(buyer).header("X-AgriHub-Client", "flutter"))
+                .andExpect(status().isBadRequest());
+        register(VALID.replace("9841234567", "9800000000").replace("sita@", "owner@"), 200);
+        mvc.perform(get("/api/customer/me").with(httpBasic("owner@example.org", "Garden#3")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/users").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].role", org.hamcrest.Matchers.containsInAnyOrder("CONSUMER", "FARMER")))
+                .andExpect(jsonPath("$[*].passwordHash").doesNotExist());
     }
 
     @Test
@@ -118,11 +182,12 @@ class RegistrationTests {
     @Test
     void bothRolesRequireAPhoneNumberAtRegistration() throws Exception {
         for (String role : new String[]{"FARMER", "CONSUMER"}) {
+            String path = role.equals("CONSUMER") ? "/api/customer/register" : "/api/farmer/register";
             String request = VALID.replace("}", ",\"role\":\"" + role + "\"}");
-            register(request.replace("\"phone\":\"9841234567\",", ""), 400);
-            register(request.replace("\"9841234567\"", "null"), 400);
-            register(request.replace("9841234567", ""), 400);
-            register(request.replace("9841234567", "   "), 400);
+            registerAt(path, request.replace("\"phone\":\"9841234567\",", ""), 400);
+            registerAt(path, request.replace("\"9841234567\"", "null"), 400);
+            registerAt(path, request.replace("9841234567", ""), 400);
+            registerAt(path, request.replace("9841234567", "   "), 400);
         }
         assertTrue(farmers.findByEmail("sita@example.org").isEmpty());
     }
@@ -132,7 +197,7 @@ class RegistrationTests {
         register(VALID.replace("9841234567", "1234"), 400);
         register(VALID, 200);
         login("+9779841234567", "Garden#3", "FARMER").andExpect(status().isOk());
-        register(VALID.replace("sita@", "second@").replace("9841234567", "+977 9841234567")
+        registerAt("/api/customer/register", VALID.replace("sita@", "second@").replace("9841234567", "+977 9841234567")
                 .replace("}", ",\"role\":\"CONSUMER\"}"), 409);
     }
 }

@@ -1,9 +1,6 @@
 package org.bic.agrihub.Cors;
 
-import java.util.Locale;
-import java.util.Optional;
-import org.bic.agrihub.Entity.Farmer;
-import org.bic.agrihub.Repository.FarmerRepository;
+import org.bic.agrihub.Service.MobileAccountLookup;
 import org.bic.agrihub.Service.AdminService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
@@ -46,33 +43,22 @@ public class AppConfig {
     @Bean
     @Order(1)
     @ConditionalOnWebApplication
-    SecurityFilterChain mobileSecurity(HttpSecurity http, FarmerRepository farmers,
+    SecurityFilterChain mobileSecurity(HttpSecurity http, MobileAccountLookup accounts,
                                        PasswordEncoder encoder) throws Exception {
-        // Mobile credentials are checked only against farmer and consumer accounts.
-        var mobileLogin = new DaoAuthenticationProvider(identifier -> {
-            var account = identifier.contains("@")
-                    ? farmers.findByEmail(identifier.strip().toLowerCase(Locale.ROOT))
-                    : Optional.ofNullable(Farmer.normalizePhone(identifier)).flatMap(farmers::findByPhone);
-            var farmer = account.orElseThrow(() -> new UsernameNotFoundException("User not found"));
-            // Keep the email as the principal for profile, verification and product lookups.
-            return User.withUsername(farmer.getEmail())
-                    .password(farmer.getPasswordHash())
-                    .roles(farmer.getRole().name())
-                    .build();
-        });
+        var mobileLogin = new DaoAuthenticationProvider(accounts::load);
         mobileLogin.setPasswordEncoder(encoder);
 
-        http.securityMatcher("/api/farmer/**");
+        http.securityMatcher("/api/farmer/**", "/api/customer/**");
         http.authenticationManager(new ProviderManager(mobileLogin));
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         http.cors(withDefaults());
         http.csrf(csrf -> csrf.ignoringRequestMatchers(request ->
                 "flutter".equals(request.getHeader("X-AgriHub-Client"))));
         http.authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.POST, "/api/farmer/register").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/farmer/login").hasAnyRole("FARMER", "CONSUMER")
-                .requestMatchers(HttpMethod.GET, "/api/farmer/me").hasAnyRole("FARMER", "CONSUMER")
-                .anyRequest().hasRole("FARMER"));
+                .requestMatchers(HttpMethod.POST, "/api/farmer/register", "/api/customer/register").permitAll()
+                .requestMatchers("/api/customer/**").hasRole("CONSUMER")
+                .requestMatchers("/api/farmer/**").hasRole("FARMER")
+                .anyRequest().denyAll());
         http.httpBasic(withDefaults());
         return http.build();
     }

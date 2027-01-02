@@ -28,7 +28,7 @@ public record FarmerResponse(
         if (farmer.getDocumentCount() != null) count = farmer.getDocumentCount();
         return new FarmerResponse(
                 farmer.getCode(), farmer.getEmail(), farmer.getDisplayName(),
-                farmer.getAge(), farmer.getRole(), farmer.getDistrict(), farmer.getFarm(), farmer.getSubmission(),
+                farmer.getAge(), AccountRole.FARMER, farmer.getDistrict(), farmer.getFarm(), farmer.getSubmission(),
                 count, farmer.getCard(), farmer.getSubmittedAt(), farmer.getStatus(), farmer.getReason()
         );
     }

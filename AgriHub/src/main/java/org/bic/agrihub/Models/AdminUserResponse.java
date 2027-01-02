@@ -2,6 +2,7 @@ package org.bic.agrihub.Models;
 
 import org.bic.agrihub.Entity.AccountRole;
 import org.bic.agrihub.Entity.Farmer;
+import org.bic.agrihub.Entity.Customer;
 
 import java.time.Instant;
 
@@ -15,10 +16,15 @@ public record AdminUserResponse(
         String district,
         Integer age
 ) {
+    public static AdminUserResponse from(Customer account) {
+        return new AdminUserResponse(account.getCode(), account.getDisplayName(), account.getEmail(),
+                AccountRole.CONSUMER, account.getRegisteredAt(), null, null, account.getAge());
+    }
+
     public static AdminUserResponse from(Farmer account) {
         return new AdminUserResponse(
                 account.getCode(), account.getDisplayName(), account.getEmail(),
-                account.getRole(), account.getRegisteredAt(), account.getFarm(),
+                AccountRole.FARMER, account.getRegisteredAt(), account.getFarm(),
                 account.getDistrict(), account.getAge()
         );
     }

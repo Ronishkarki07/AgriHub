@@ -12,14 +12,20 @@ import java.util.List;
 public class Cors {
     @Bean
     UrlBasedCorsConfigurationSource corsConfigurationSource(
-            @Value("${agrihub.farmer-origin:http://localhost:8095}") String farmerOrigin) {
+            @Value("${agrihub.farmer-origin:}") String mobileOrigin) {
         CorsConfiguration rules = new CorsConfiguration();
-        rules.setAllowedOrigins(List.of(farmerOrigin));
+        if (mobileOrigin.isBlank()) {
+            // Flutter selects a free port on each local Chrome run.
+            rules.setAllowedOriginPatterns(List.of("http://localhost:[*]", "http://127.0.0.1:[*]"));
+        } else {
+            rules.setAllowedOrigins(List.of(mobileOrigin));
+        }
         rules.setAllowedMethods(List.of("GET", "POST", "PUT"));
         rules.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-AgriHub-Client"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/farmer/**", rules);
+        source.registerCorsConfiguration("/api/customer/**", rules);
         // The admin panel is served by Spring Boot and only uses same-origin requests.
         source.registerCorsConfiguration("/api/admin/**", new CorsConfiguration());
         return source;

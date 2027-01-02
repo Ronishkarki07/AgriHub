@@ -2,7 +2,6 @@ package org.bic.agrihub.Models;
 
 import jakarta.validation.constraints.*;
 import org.bic.agrihub.Entity.AccountRole;
-import org.bic.agrihub.Entity.Farmer;
 
 public record FarmerRegistrationRequest(
         @NotBlank @Size(max = 100) String displayName,
@@ -15,14 +14,7 @@ public record FarmerRegistrationRequest(
         AccountRole role
 ) {
     public FarmerRegistrationRequest {
-        phone = Farmer.normalizePhone(phone);
-    }
-
-    public boolean hasStrongPassword() {
-        int length = password.codePointCount(0, password.length());
-        return length >= 8 && length <= 16
-                && password.matches("(?s).*\\p{Lu}.*")
-                && password.matches("(?s).*[0-9].*")
-                && password.matches("(?s).*[\\p{P}\\p{S}].*");
+        email = AccountIdentifier.normalizeEmail(email);
+        phone = AccountIdentifier.normalizePhone(phone);
     }
 }

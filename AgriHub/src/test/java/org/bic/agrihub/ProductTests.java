@@ -1,6 +1,7 @@
 package org.bic.agrihub;
 
-import org.bic.agrihub.Entity.AccountRole;
+import org.bic.agrihub.Entity.Customer;
+import org.bic.agrihub.Repository.CustomerRepository;
 import org.bic.agrihub.Entity.Farmer;
 import org.bic.agrihub.Entity.VerificationStatus;
 import org.bic.agrihub.Repository.FarmerRepository;
@@ -33,6 +34,7 @@ class ProductTests {
             {"name":" Tomatoes ","category":"Vegetables","unit":"kg","price":75.50,"stock":20}
             """;
     @Autowired private FarmerRepository farmers;
+    @Autowired private CustomerRepository customers;
     @Autowired private ProductRepository products;
     @Autowired private PasswordEncoder encoder;
     private MockMvc mvc;
@@ -42,10 +44,9 @@ class ProductTests {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
     }
 
-    private Farmer account(String email, AccountRole role, VerificationStatus status) {
+    private Farmer account(String email, VerificationStatus status) {
         Farmer farmer = new Farmer();
         farmer.setEmail(email);
-        farmer.setRole(role);
         farmer.setStatus(status);
         farmer.setPasswordHash(encoder.encode("Garden#3"));
         return farmers.saveAndFlush(farmer);
@@ -59,7 +60,7 @@ class ProductTests {
     @ParameterizedTest
     @EnumSource(value = VerificationStatus.class, names = "Approved", mode = EnumSource.Mode.EXCLUDE)
     void onlyApprovedFarmersCanPublish(VerificationStatus status) throws Exception {
-        account(OWNER, AccountRole.FARMER, status);
+        account(OWNER, status);
         mvc.perform(asOwner(post(URL), LISTING)).andExpect(status().isForbidden());
         assertEquals(0, products.count());
     }
@@ -68,15 +69,18 @@ class ProductTests {
     void rejectsAnonymousAndConsumerRequests() throws Exception {
         mvc.perform(post(URL).header("X-AgriHub-Client", "flutter").contentType("application/json")
                 .content(LISTING)).andExpect(status().isUnauthorized());
-        account(OWNER, AccountRole.CONSUMER, VerificationStatus.Approved);
+        Customer customer = new Customer();
+        customer.setEmail(OWNER);
+        customer.setPasswordHash(encoder.encode("Garden#3"));
+        customers.saveAndFlush(customer);
         mvc.perform(asOwner(post(URL), LISTING)).andExpect(status().isForbidden());
         assertEquals(0, products.count());
     }
 
     @Test
     void ownerCanPublishAndEditButCannotChangeAnotherFarmersListing() throws Exception {
-        var farmer = account(OWNER, AccountRole.FARMER, VerificationStatus.Approved);
-        var other = account("other@example.org", AccountRole.FARMER, VerificationStatus.Approved);
+        var farmer = account(OWNER, VerificationStatus.Approved);
+        var other = account("other@example.org", VerificationStatus.Approved);
         mvc.perform(asOwner(post(URL), LISTING.replace("}", ",\"farmerCode\":\"" + other.getCode() + "\"}")))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.name").value("Tomatoes"))
                 .andExpect(jsonPath("$.farmer").doesNotExist());
@@ -100,7 +104,7 @@ class ProductTests {
 
     @Test
     void rejectsInvalidNamesPricesAndQuantities() throws Exception {
-        account(OWNER, AccountRole.FARMER, VerificationStatus.Approved);
+        account(OWNER, VerificationStatus.Approved);
         for (String json : new String[]{LISTING.replace("Tomatoes", " "), LISTING.replace("75.50", "0"),
                 LISTING.replace("75.50", "2.345"), LISTING.replace("20", "-1"), LISTING.replace("20", "1.2")}) {
             mvc.perform(asOwner(post(URL), json)).andExpect(status().isBadRequest());

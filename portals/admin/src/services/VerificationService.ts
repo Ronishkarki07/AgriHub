@@ -8,6 +8,7 @@ export interface ReviewActions {
 
 export interface VerificationService extends ReviewActions {
   getUsers(): Promise<AdminUser[]>;
+  deleteUser(code: string): Promise<void>;
   logout(): Promise<void>;
   getRequests(): Promise<FarmerRequest[]>;
 }

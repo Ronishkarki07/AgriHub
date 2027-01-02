@@ -69,6 +69,12 @@ export function AdminApp({ service }: { service: VerificationService }) {
     }
   }
 
+  async function deleteUser(code: string) {
+    await service.deleteUser(code);
+    setUsers((rows) => rows.filter((user) => user.code !== code));
+    setRequests((rows) => rows.filter((request) => request.code !== code));
+  }
+
   function onDecision(result: Status) {
     setQuery('');
     setFilter(result);
@@ -97,7 +103,9 @@ export function AdminApp({ service }: { service: VerificationService }) {
       return <DashboardPage users={users} requests={requests} refresh={refresh} />;
     if (page === 'notifications') return <NotificationsPage requests={requests} refresh={refresh} />;
     if (page === 'users')
-      return <UsersPage users={users} requests={requests} refresh={refresh} role={id} />;
+      return (
+        <UsersPage users={users} requests={requests} refresh={refresh} role={id} deleteUser={deleteUser} />
+      );
     if (page === 'user') {
       const user = users.find((row) => row.code === id);
       if (user) return <UserDetails user={user} request={request} />;

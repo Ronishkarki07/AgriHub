@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import { DeleteUserDialog } from '../components/DeleteUserDialog';
 import { Header, SearchBox, dateLabel } from '../components/Layout';
 import { statuses, type FarmerRequest } from '../models/FarmerRequest';
 import type { AdminUser } from '../models/AdminUser';
@@ -7,6 +9,7 @@ interface Props {
   users: AdminUser[];
   requests: FarmerRequest[];
   refresh: () => void;
+  deleteUser: (code: string) => Promise<void>;
   role: string;
 }
 
@@ -19,9 +22,11 @@ function statusFor(user: AdminUser, request?: FarmerRequest) {
   return request?.status ?? 'Unsubmitted';
 }
 
-export function UsersPage({ users, requests, refresh, role }: Props) {
+export function UsersPage({ users, requests, refresh, role, deleteUser }: Props) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
+  const [selected, setSelected] = useState<AdminUser | null>(null);
+  const [message, setMessage] = useState('');
   const reviews = new Map(requests.map((r) => [r.code, r]));
   const term = query.trim().toLowerCase();
   const filtered = users.filter((user) => {
@@ -62,6 +67,7 @@ export function UsersPage({ users, requests, refresh, role }: Props) {
             ))}
           </select>
         </div>
+        {message && <p role="status">{message}</p>}
         <section className="card table" aria-label="Registered users">
           <table>
             <thead>
@@ -70,7 +76,7 @@ export function UsersPage({ users, requests, refresh, role }: Props) {
                 <th>Name &amp; Email</th>
                 <th>Role</th>
                 <th>Status</th>
-                <th>Action</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -89,8 +95,17 @@ export function UsersPage({ users, requests, refresh, role }: Props) {
                     <td>
                       <span className={'badge ' + statusLabel}>{statusLabel}</span>
                     </td>
-                    <td>
+                    <td className="user-actions">
                       <a href={'#user/' + user.code}>View</a>
+                      <button
+                        aria-label={'Delete ' + user.email}
+                        onClick={() => {
+                          setMessage('');
+                          setSelected(user);
+                        }}
+                      >
+                        <Trash2 size={14} aria-hidden="true" /> Delete
+                      </button>
                     </td>
                   </tr>
                 );
@@ -99,6 +114,17 @@ export function UsersPage({ users, requests, refresh, role }: Props) {
           </table>
           {!filtered.length && <p className="empty">No matching users.</p>}
         </section>
+        {selected && (
+          <DeleteUserDialog
+            user={selected}
+            onCancel={() => setSelected(null)}
+            onConfirm={async () => {
+              await deleteUser(selected.code);
+              setMessage('Deleted account for ' + selected.email + '.');
+              setSelected(null);
+            }}
+          />
+        )}
       </main>
     </>
   );

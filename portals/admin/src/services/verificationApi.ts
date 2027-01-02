@@ -23,6 +23,14 @@ export async function getUsers(): Promise<AdminUser[]> {
   return response.json();
 }
 
+export async function deleteUser(code: string) {
+  const token = await request('/token', { headers: { Accept: 'text/plain' } });
+  await request('/users/' + encodeURIComponent(code), {
+    method: 'DELETE',
+    headers: { 'X-CSRF-TOKEN': await token.text() },
+  });
+}
+
 export async function logout() {
   const token = await request('/token', { headers: { Accept: 'text/plain' } });
   const response = await fetch('/logout', {

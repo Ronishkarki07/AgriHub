@@ -276,6 +276,44 @@ tr:last-child td {
 tbody tr:hover {
   background: #f8faf5;
 }
+.user-actions {
+  white-space: nowrap;
+}
+.user-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--red);
+  font-size: 12px;
+  vertical-align: middle;
+  padding: 8px;
+  margin-left: 10px;
+  border-radius: 8px;
+}
+.user-actions button:hover {
+  background: #fff1ef;
+}
+.delete-dialog {
+  width: min(420px, 92vw);
+  padding: 24px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.delete-dialog::backdrop {
+  background: rgb(16 40 28 / 45%);
+}
+.delete-dialog p {
+  margin-top: 12px;
+}
+.delete-dialog .line {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.delete-dialog button {
+  padding: 0 16px;
+  height: 40px;
+}
 .requests {
   table-layout: fixed;
   min-width: 825px;

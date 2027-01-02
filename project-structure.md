@@ -9,6 +9,7 @@ org.bic.agrihub
 ├── Controller
 │   ├── AdminController
 │   ├── AdminLoginController
+│   ├── CustomerController
 │   ├── FarmerController
 │   └── ProductController
 ├── Cors
@@ -17,6 +18,7 @@ org.bic.agrihub
 ├── Entity
 │   ├── AccountRole
 │   ├── Admin
+│   ├── Customer
 │   ├── Evidence
 │   ├── Farmer
 │   ├── Product
@@ -26,7 +28,10 @@ org.bic.agrihub
 │   ├── ErrorResponse
 │   └── RestException
 ├── Models
+│   ├── AccountIdentifier
 │   ├── AdminUserResponse
+│   ├── CustomerRegistrationRequest
+│   ├── CustomerResponse
 │   ├── FarmerProfileRequest
 │   ├── FarmerRegistrationRequest
 │   ├── FarmerResponse
@@ -37,18 +42,25 @@ org.bic.agrihub
 │   └── VerificationRequest
 ├── Repository
 │   ├── AdminRepository
+│   ├── CustomerRepository
 │   ├── EvidenceRepository
 │   ├── FarmerRepository
 │   └── ProductRepository
 ├── Service
 │   ├── AdminService
 │   ├── AdminServiceImpl
+│   ├── AdminUserService
+│   ├── AdminUserServiceImpl
+│   ├── CustomerService
+│   ├── CustomerServiceImpl
 │   ├── DocumentService
 │   ├── DocumentServiceImpl
 │   ├── FarmerService
 │   ├── FarmerServiceImpl
+│   ├── MobileAccountLookup
 │   ├── ProductService
 │   ├── ProductServiceImpl
+│   ├── RegistrationPolicy
 │   ├── ReviewService
 │   ├── ReviewServiceImpl
 │   ├── SubmissionService
@@ -63,13 +75,19 @@ An interface lists the operations its callers can use. The class ending in `Impl
 
 | Action | Controller | Service implementation |
 |---|---|---|
-| Register, sign in, read or edit a profile | FarmerController | FarmerServiceImpl |
+| Register, sign in, read or edit a farmer profile | FarmerController | FarmerServiceImpl |
+| Register, sign in or read a customer profile | CustomerController | CustomerServiceImpl |
+| List or delete farmer and customer accounts | AdminController | AdminUserServiceImpl |
 | Submit or replace all three images | FarmerController | SubmissionServiceImpl uses DocumentService to validate each image |
 | Publish, list or update products | ProductController | ProductServiceImpl |
 | List requests, view images or make a decision | AdminController | ReviewServiceImpl |
 | Sign in to the admin panel | AdminLoginController serves the form and Spring Security processes the login | AdminServiceImpl looks up the admin by email |
 
-The one-time setup command invokes `AdminSetup` to create the first account through `AdminService`. The service uses `PasswordEncoder` to hash the password and `AdminRepository` to save the account in `admins`. On each sign-in, Spring Security checks the submitted password against that hash and rejects disabled accounts. The mobile API has a separate authentication provider that reads the `farmer` table. Farmer and consumer registration cannot assign the admin role.
+The one-time setup command invokes `AdminSetup` to create the first account through `AdminService`. The service uses `PasswordEncoder` to hash the password and `AdminRepository` to save the account in `admins`. On each sign-in, Spring Security checks the submitted password against that hash and rejects disabled accounts.
+
+Flutter uses `/api/customer` for Consumer and `/api/farmer` for Farmer. Both support `POST /register`, `POST /login?role=...` and `GET /me`. Spring Security uses `MobileAccountLookup` to find the email or mobile number. The owning table determines the account role. Sign-in requires the matching route and role (`CONSUMER` or `FARMER`). `RegistrationPolicy` checks passwords and prevents duplicate email addresses or mobile numbers across both tables.
+
+On startup, Hibernate creates the `customer` table. The [customer migration](AgriHub/src/main/resources/db/migrate-customers.sql) moves existing consumers out of `farmer` with their password hashes intact. A legacy farmer with a blank role stays in `farmer`. The [ID migration](AgriHub/src/main/resources/db/migrate-account-ids.sql) assigns a full UUID after `AH-F` for farmers and `AH-C` for customers. It updates product ownership in the same statement and skips IDs already in the new format. Refresh open profiles and admin pages after the upgrade. Restart Flutter to load the customer routes.
 
 For example, the Flutter app sends the card ID and three images (`kisan`, `citizenshipFront` and `citizenshipBack`) to `POST /api/farmer/verification`. Spring binds them to `VerificationRequest`. The controller gets the signed-in farmer's email and calls `SubmissionService.submit`. The implementation checks the profile, validates all three images, saves the evidence and marks the farmer Pending in one transaction. The response excludes the password hash and image bytes.
 

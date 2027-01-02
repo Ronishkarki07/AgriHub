@@ -6,7 +6,6 @@ import org.bic.agrihub.Entity.Farmer;
 import org.bic.agrihub.Entity.VerificationStatus;
 import org.bic.agrihub.Models.FarmerProfileRequest;
 import org.bic.agrihub.Models.FarmerRegistrationRequest;
-import org.bic.agrihub.Models.AdminUserResponse;
 import org.bic.agrihub.Models.FarmerResponse;
 import org.bic.agrihub.Repository.FarmerRepository;
 import org.bic.agrihub.exception.RestException;
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -24,11 +22,6 @@ import java.util.Locale;
 public class FarmerServiceImpl implements FarmerService {
     private final FarmerRepository farmers;
     private final PasswordEncoder encoder;
-
-    @Override
-    public List<AdminUserResponse> getUsers() {
-        return farmers.findAll().stream().map(AdminUserResponse::from).toList();
-    }
 
     @Override
     public void register(FarmerRegistrationRequest request) {

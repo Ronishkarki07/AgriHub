@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.bic.agrihub.Models.AdminUserResponse;
 import org.bic.agrihub.Models.FarmerResponse;
 import org.bic.agrihub.Models.ReviewDecisionRequest;
-import org.bic.agrihub.Service.FarmerService;
+import org.bic.agrihub.Service.AdminUserService;
 import org.bic.agrihub.Service.ReviewService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -21,11 +21,17 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AdminController {
     private final ReviewService reviewService;
-    private final FarmerService farmerService;
+    private final AdminUserService userService;
 
     @GetMapping("/users")
     public List<AdminUserResponse> users() {
-        return farmerService.getUsers();
+        return userService.getUsers();
+    }
+
+    @DeleteMapping("/users/{code}")
+    public ResponseEntity<Void> deleteUser(@PathVariable String code) {
+        userService.deleteUser(code);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/token")

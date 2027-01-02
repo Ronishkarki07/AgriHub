@@ -17,5 +17,8 @@ public interface FarmerRepository extends JpaRepository<Farmer, String> {
     @Lock(LockModeType.PESSIMISTIC_READ)
     Optional<Farmer> findForListingByEmail(String email);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Farmer> findForDeletionByCode(String code);
+
     List<Farmer> findBySubmissionIsNotNullOrderBySubmittedAtAsc();
 }

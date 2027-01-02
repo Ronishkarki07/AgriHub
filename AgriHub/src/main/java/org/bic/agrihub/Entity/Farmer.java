@@ -10,7 +10,6 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.Instant;
-import java.util.Locale;
 import java.util.UUID;
 
 @Entity
@@ -18,7 +17,7 @@ import java.util.UUID;
 @Setter
 public class Farmer {
     @Id
-    private String code = "AH-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase(Locale.ROOT);
+    private String code = "AH-F" + UUID.randomUUID();
 
     @Version
     private Long revision;

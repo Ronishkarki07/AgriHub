@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -22,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @Transactional
 class RegistrationTests {
+    private static final String UUID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
     private static final String VALID = """
             {"displayName":"  Sita  ","age":29,"email":"sita@example.org","phone":"9841234567",
              "password":"Garden#3","confirmPassword":"Garden#3"}
@@ -87,6 +89,7 @@ class RegistrationTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.displayName").value("Sita"))
                 .andExpect(jsonPath("$.age").value(29)).andExpect(jsonPath("$.farm").doesNotExist())
                 .andExpect(jsonPath("$.role").value("FARMER"))
+                .andExpect(jsonPath("$.code").value(matchesPattern("AH-F" + UUID_PATTERN)))
                 .andExpect(jsonPath("$.password").doesNotExist()).andExpect(jsonPath("$.confirmPassword").doesNotExist());
     }
 
@@ -122,6 +125,7 @@ class RegistrationTests {
         for (String identifier : new String[]{"9841234567", "+9779841234567", "SITA@example.org"}) {
             login(identifier, "Garden#3", "CONSUMER").andExpect(status().isOk())
                     .andExpect(jsonPath("$.role").value("CONSUMER"))
+                    .andExpect(jsonPath("$.code").value(matchesPattern("AH-C" + UUID_PATTERN)))
                     .andExpect(jsonPath("$.email").value("sita@example.org"))
                     .andExpect(jsonPath("$.passwordHash").doesNotExist());
         }

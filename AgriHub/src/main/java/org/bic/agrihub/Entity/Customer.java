@@ -17,7 +17,7 @@ import java.util.UUID;
 @Setter
 public class Customer {
     @Id
-    private String code = "CU-" + UUID.randomUUID();
+    private String code = "AH-C" + UUID.randomUUID();
 
     @Version
     private Long revision;
